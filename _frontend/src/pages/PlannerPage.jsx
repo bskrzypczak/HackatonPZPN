@@ -18,13 +18,20 @@ import { formatDate } from '../utils/calendar.js';
 export default function PlannerPage() {
   const { planner, updatePlanner } = useAppState();
   const [competitions, setCompetitions] = useState(null);
+  const [competitionError, setCompetitionError] = useState(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [fileError, setFileError] = useState(null);
   const gen = useGenerator();
   const pro = planner.mode === 'pro';
   const comp = COMPETITIONS.find((c) => c.id === planner.competition);
 
-  useEffect(() => { api.getCompetitions().then(setCompetitions).catch(() => setCompetitions([])); }, []);
+  useEffect(() => {
+    let active = true;
+    api.getCompetitions()
+      .then((items) => { if (active) setCompetitions(items); })
+      .catch((error) => { if (active) setCompetitionError(error.message); });
+    return () => { active = false; };
+  }, []);
 
   const validateOne = (key) => (data) => api.validateData({ [key]: data });
   const setSlots = useCallback((slots) => updatePlanner({ slots }), [updatePlanner]);
@@ -69,6 +76,7 @@ export default function PlannerPage() {
           </div>
         </div>
         {!pro && <div className="card" style={{ padding: '14px 20px', fontSize: 14, color: 'var(--muted)' }}>Tryb BASIC liczy tylko to, czego wymaga regulamin konkursu: pary, gospodarzy i przerwy. Daty, godziny i sędziowie są w trybie PRO.</div>}
+        {competitionError && <div className="error-box" role="alert">Nie można pobrać domyślnych list drużyn: {competitionError}. Wgraj teams.json albo sprawdź połączenie z backendem.</div>}
 
         <section className="card planner-top" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
