@@ -1,4 +1,8 @@
 """Operator app: condition descriptions and the solve endpoint logic (no HTTP server needed)."""
+import http.client
+import json
+import threading
+
 import app
 from conftest import base
 
@@ -36,3 +40,45 @@ def test_basic_and_pro_modes():
     autumn = {(m["home"], m["away"]) for m in pro["matches"] if m["round"] <= 7}
     spring = {(m["home"], m["away"]) for m in pro["matches"] if m["round"] > 7}
     assert all((away, home) in spring for home, away in autumn)
+
+
+def test_validate_data_endpoint_accepts_pro_json_without_schema_version():
+    server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        content = json.dumps({
+            "teams": [{
+                "name": "Lech", "city": "Poznań", "lat": 52.4, "lon": 16.9,
+                "stadium": "Stadion", "capacity": 1000, "floodlights": True,
+            }],
+        })
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        connection.request(
+            "POST",
+            "/validate-data",
+            body=json.dumps({"files": {"teams": content}}),
+            headers={"Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        result = json.loads(response.read())
+        connection.close()
+
+        assert response.status == 200
+        assert result["status"] == "VALID"
+        assert result["validated"] == ["teams"]
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_validate_data_request_returns_file_specific_polish_errors():
+    result = app.validate_data_request({
+        "files": {
+            "timeslots": json.dumps({"slots": [{"day": "fri", "time": "25:00", "value": 2}]}),
+        },
+    })
+
+    assert result["status"] == "INVALID_INPUT"
+    assert any("GG:MM" in message for message in result["errors"]["timeslots"])
