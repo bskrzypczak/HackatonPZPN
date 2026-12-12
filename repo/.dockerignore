@@ -1,0 +1,6 @@
+tests
+public_tests
+validator
+__pycache__
+*.pyc
+.env
