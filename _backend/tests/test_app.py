@@ -42,6 +42,26 @@ def test_basic_and_pro_modes():
     assert all((away, home) in spring for home, away in autumn)
 
 
+def test_pro_api_uses_uploaded_team_data_without_touching_ui_contract():
+    teams_data = {
+        "teams": [
+            {
+                "name": name, "city": name, "lat": 52, "lon": 20, "stadium": f"{name} stadium",
+                "capacity": 1000, "floodlights": True, "power_rating": 60,
+                "attendance_2026_27_so_far": 700, "stadium_fill": 0.7, "tv_viewers": 10000,
+            }
+            for name in ("A", "B", "C", "D")
+        ],
+        "derbies": [["A", "B"]],
+    }
+
+    result = app.solve_request({"teams": ["A", "B", "C", "D"], "mode": "pro", "teams_data": teams_data})
+
+    assert result["status"] == "FEASIBLE", result
+    assert len(result["matches"]) == 12
+    assert all("attractiveness" in match for match in result["matches"])
+
+
 def test_validate_data_endpoint_accepts_pro_json_without_schema_version():
     server = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
     thread = threading.Thread(target=server.serve_forever)

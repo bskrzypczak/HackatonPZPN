@@ -62,11 +62,15 @@ def test_basic_and_pro_cli_modes(tmp_path):
     assert basic["status"] == "FEASIBLE"
     assert max(m["round"] for m in basic["matches"]) == 3
 
-    assert main(["--pro", "--input", str(source), "--output", str(pro_out), "--time-limit", "10"]) == 0
+    assert main([
+        "--pro", "--input", str(source), "--output", str(pro_out), "--time-limit", "10",
+        "--teams", str(teams_path),
+    ]) == 0
     pro = json.loads(pro_out.read_text(encoding="utf-8"))
     assert pro["status"] == "FEASIBLE"
     assert max(m["round"] for m in pro["matches"]) == 6
     assert len(pro["matches"]) == 12
+    assert all("attractiveness" in match for match in pro["matches"])
 
 
 def test_validate_pro_data_cli_accepts_all_four_files(tmp_path, capsys):

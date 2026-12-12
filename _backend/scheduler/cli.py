@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import time
+from datetime import date
 
 from ortools.sat.python import cp_model
 
@@ -17,6 +18,7 @@ from .model import Model
 from .patterns import applicable as patterns_applicable, fit_patterns, twin_model
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
+from .calendar import build_calendar_plan
 
 
 def default_budget(inst: Inst) -> float:
@@ -29,7 +31,77 @@ def default_budget(inst: Inst) -> float:
     return 50.0
 
 
-def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False, mode: str = "basic") -> None:
+def _prepare_pro_instance(raw: dict, teams_data: dict | None, calendar_data: dict | None) -> tuple[dict, list[str]]:
+    raw = dict(raw)
+    if not teams_data:
+        return raw, []
+
+    warnings = []
+    team_names = set(raw.get("teams", []))
+    security_pairs = list(raw.get("security_pairs", []))
+    for index, pair in enumerate(teams_data.get("shared_stadiums", []), start=1):
+        if set(pair) <= team_names:
+            security_pairs.append({"id": f"PRO_SHARED_{index}", "teams": pair})
+    raw["security_pairs"] = security_pairs
+
+    round_dates = []
+    plan = None
+    if calendar_data:
+        try:
+            rounds = len(raw["teams"]) if len(raw["teams"]) % 2 else len(raw["teams"]) - 1
+            plan = build_calendar_plan(calendar_data, 2 * rounds)
+            round_dates = [
+                (item["round"], date.fromisoformat(item["date"]))
+                for item in plan["round_dates"]
+            ]
+        except (KeyError, ValueError):
+            plan = None
+
+    home_forbidden = list(raw.get("home_forbidden", []))
+    home_wishes = list(raw.get("pro_home_wishes", []))
+    if round_dates:
+        for index, wish in enumerate(teams_data.get("wishes", []), start=1):
+            if wish.get("team") not in team_names:
+                continue
+            start = date.fromisoformat(wish["from"])
+            end = date.fromisoformat(wish["to"])
+            matching_rounds = [number for number, day in round_dates if start <= day <= end]
+            if wish["type"] == "away_only" and matching_rounds:
+                home_forbidden.append({
+                    "id": f"PRO_WISH_{index}",
+                    "team": wish["team"],
+                    "rounds": matching_rounds,
+                })
+            elif wish["type"] in ("home", "home_on") and matching_rounds:
+                home_wishes.extend({"team": wish["team"], "round": number} for number in matching_rounds)
+            elif wish["type"] in ("away_only", "home", "home_on"):
+                warnings.append(f"Życzenie PRO_WISH_{index} nie obejmuje dat żadnej kolejki.")
+        for event in plan["local_event_wishes"]:
+            if event.get("team") not in team_names:
+                continue
+            if event.get("wish") == "home":
+                home_wishes.append({"team": event["team"], "round": event["round"]})
+    elif teams_data.get("wishes"):
+        warnings.append("Nie zastosowano życzeń klubów z datami: do ich mapowania wymagany jest poprawny --calendar.")
+
+    raw["home_forbidden"] = home_forbidden
+    raw["pro_home_wishes"] = home_wishes
+    raw["pro_showcase_rounds"] = [
+        event["round"] for event in (plan or {}).get("local_event_wishes", [])
+        if event.get("wish") == "showcase"
+    ]
+    return raw, warnings
+
+
+def run(
+    raw: dict,
+    out_path: str,
+    budget: float | None = None,
+    log: bool = False,
+    mode: str = "basic",
+    teams_data: dict | None = None,
+    calendar_data: dict | None = None,
+) -> None:
     """Solves one instance and writes the result file (also on timeout: best solution so far)."""
     if mode not in ("basic", "pro"):
         write_json_atomic(out_path, {"status": "INVALID_INPUT", "reason": "Tryb musi być BASIC albo PRO"})
@@ -37,6 +109,9 @@ def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False
     if mode == "pro":
         raw = dict(raw)
         raw["legs"] = 2
+        raw, pro_warnings = _prepare_pro_instance(raw, teams_data, calendar_data)
+    else:
+        pro_warnings = []
     inst = parse(raw)
     if inst.odd and not inst.allow_byes:
         write_json_atomic(out_path, {"status": "INVALID_INPUT", "reason": "H1: odd number of teams without allow_byes"})
@@ -50,6 +125,46 @@ def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False
         remaining = deadline - time.time()
         if remaining < 0.3:
             break
+        pro_enabled = mode == "pro" and teams_data is not None
+        if pro_enabled:
+            mod = Model(inst, use_assumptions=False, soft=soft, objective="breaks", pro_data=teams_data)
+            phase_one = solver_params(remaining * 0.4, hint=bool(inst.previous))
+            saver = Saver(mod, out_path, log)
+            status = phase_one.Solve(mod.m, saver)
+            if log:
+                print(f"[{clock.elapsed():5.1f}s] PRO breaks soft={soft} status={phase_one.StatusName(status)} solutions={saver.count}",
+                      file=sys.stderr)
+            if saver.count:
+                best_breaks = sum(phase_one.Value(value) for value in mod.brk.values())
+                config = mod.pro_prepared["config"]
+                break_limit = best_breaks + int(config["break_slack"])
+                remaining = deadline - time.time()
+                if remaining > 0.3:
+                    pro_mod = Model(
+                        inst,
+                        use_assumptions=False,
+                        soft=soft,
+                        objective="pro",
+                        pro_data=teams_data,
+                        break_limit=break_limit,
+                    )
+                    pro_saver = Saver(pro_mod, out_path, log)
+                    pro_solver = solver_params(remaining, hint=bool(inst.previous))
+                    pro_status = pro_solver.Solve(pro_mod.m, pro_saver)
+                    if log:
+                        print(f"[{clock.elapsed():5.1f}s] PRO objectives soft={soft} "
+                              f"status={pro_solver.StatusName(pro_status)} solutions={pro_saver.count}",
+                              file=sys.stderr)
+                if pro_warnings:
+                    with open(out_path, encoding="utf-8") as result_file:
+                        result = json.load(result_file)
+                    result["warnings"] = pro_warnings
+                    write_json_atomic(out_path, result)
+                return
+            if status == cp_model.INFEASIBLE and not soft:
+                write_json_atomic(out_path, {"status": "INFEASIBLE_PROVEN", "conflict": explain(inst, deadline) or []})
+                return
+            continue
         share = remaining * (0.55 if (soft and len(attempts) > 1) else 1.0)
         mod = Model(inst, use_assumptions=False, soft=soft)
         if mod.obj_kind == "breaks" and not soft and patterns_applicable(inst):
@@ -129,6 +244,7 @@ def main(argv=None) -> int:
         ap.error("podaj --input i --output do układania terminarza albo --validate-data z plikami PRO")
 
     validation_errors = []
+    loaded_data = {}
     for kind, path in selected:
         try:
             with open(path, encoding="utf-8") as f:
@@ -142,6 +258,7 @@ def main(argv=None) -> int:
         except json.JSONDecodeError as e:
             validation_errors.append(f"--{kind} ({path}): niepoprawny JSON w wierszu {e.lineno}, kolumnie {e.colno}.")
             continue
+        loaded_data[kind] = value
         validation_errors.extend(f"--{kind} ({path}): {message}" for message in validate_pro_data(kind, value))
     if validation_errors:
         for message in validation_errors:
@@ -155,7 +272,15 @@ def main(argv=None) -> int:
         raw = json.load(f)
     if os.path.exists(a.output):
         os.remove(a.output)
-    run(raw, a.output, a.time_limit, a.verbose, mode="pro" if a.pro else "basic")
+    run(
+        raw,
+        a.output,
+        a.time_limit,
+        a.verbose,
+        mode="pro" if a.pro else "basic",
+        teams_data=loaded_data.get("teams") if a.pro else None,
+        calendar_data=loaded_data.get("calendar") if a.pro else None,
+    )
     if a.pro:
         calendar_path = next((path for kind, path in selected if kind == "calendar"), None)
         if calendar_path:

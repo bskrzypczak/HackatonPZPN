@@ -154,8 +154,33 @@ def _team_data(data: dict, errors: list[str]) -> None:
         if isinstance(wish.get("team"), str) and wish["team"] not in names:
             errors.append(f"{path}.team wskazuje nieznaną drużynę {wish['team']!r}.")
         _text(wish.get("type"), f"{path}.type", errors)
+        if isinstance(wish.get("type"), str) and wish["type"] not in {"away_only", "home", "home_on"}:
+            errors.append(f"{path}.type musi być jednym z: away_only, home, home_on.")
         _date_range(wish, path, "from", "to", errors)
         _text(wish.get("reason"), f"{path}.reason", errors)
+
+    if "attractiveness" in data:
+        path = "attractiveness"
+        config = _object(data["attractiveness"], path, errors)
+        if "weights" in config:
+            weights = _object(config["weights"], f"{path}.weights", errors)
+            weight_names = (
+                "power_rating", "attendance", "tv_viewers", "stadium_fill", "attendance_trend"
+            )
+            total = 0.0
+            for name in weight_names:
+                _number(weights.get(name), f"{path}.weights.{name}", errors, minimum=0)
+                value = weights.get(name, 0)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    total += value
+            if weights and total <= 0:
+                errors.append(f"{path}.weights musi zawierać co najmniej jedną dodatnią wagę.")
+        for field in ("derby_bonus", "stakes_bonus", "hit_threshold"):
+            _number(config.get(field), f"{path}.{field}", errors, minimum=0, maximum=100)
+        for field in ("hit_balance_weight", "wish_weight", "showcase_weight"):
+            _number(config.get(field), f"{path}.{field}", errors, minimum=0, integer=True)
+        _number(config.get("stakes_rounds"), f"{path}.stakes_rounds", errors, minimum=3, maximum=5, integer=True)
+        _number(config.get("break_slack"), f"{path}.break_slack", errors, minimum=0, maximum=2, integer=True)
 
 
 def _referee_data(data: dict, errors: list[str]) -> None:

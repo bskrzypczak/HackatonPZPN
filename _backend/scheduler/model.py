@@ -14,10 +14,23 @@ from .instance import Inst
 
 
 class Model:
-    def __init__(self, inst: Inst, use_assumptions: bool = False, soft: bool = True, objective: str = "auto"):
+    def __init__(
+        self,
+        inst: Inst,
+        use_assumptions: bool = False,
+        soft: bool = True,
+        objective: str = "auto",
+        pro_data: dict | None = None,
+        break_limit: int | None = None,
+    ):
         from . import rules  # late import: rules register themselves in HARD_RULES / SOFT_RULES
 
         self.inst = inst
+        self.pro_prepared = None
+        if pro_data is not None:
+            from .pro_objectives import prepare_pro_objectives
+
+            self.pro_prepared = prepare_pro_objectives(pro_data)
         self.m = cp_model.CpModel()
         self.use_assumptions = use_assumptions
         self.lit: dict[str, cp_model.IntVar] = {}  # condition id -> enforcement literal
@@ -30,7 +43,12 @@ class Model:
         if soft:
             for rule in rules.SOFT_RULES:
                 rule(self)
-        self.obj_kind = rules.set_objective(self, objective)
+        if objective == "pro" and self.pro_prepared is not None:
+            from .pro_objectives import add_schedule_objective
+
+            add_schedule_objective(self, self.pro_prepared, break_limit)
+        else:
+            self.obj_kind = rules.set_objective(self, objective)
 
     # ------------------------------------------------------------------ helpers for rules
     def enforce(self, cid):
@@ -123,8 +141,18 @@ class Model:
         inst, L = self.inst, self.inst.L
         out = []
         for (i, j, r) in xs:
-            out.append({"round": r + 1, "home": inst.teams[i], "away": inst.teams[j]})
+            match = {"round": r + 1, "home": inst.teams[i], "away": inst.teams[j]}
+            if self.pro_prepared is not None:
+                from .pro_objectives import attractiveness
+
+                match["attractiveness"] = attractiveness(self.pro_prepared, inst.teams[i], inst.teams[j])
+            out.append(match)
             if inst.legs == 2:
-                out.append({"round": r + 1 + L, "home": inst.teams[j], "away": inst.teams[i]})
+                mirror = {"round": r + 1 + L, "home": inst.teams[j], "away": inst.teams[i]}
+                if self.pro_prepared is not None:
+                    from .pro_objectives import attractiveness
+
+                    mirror["attractiveness"] = attractiveness(self.pro_prepared, inst.teams[j], inst.teams[i])
+                out.append(mirror)
         out.sort(key=lambda z: (z["round"], z["home"]))
         return out

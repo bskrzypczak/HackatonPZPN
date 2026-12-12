@@ -56,9 +56,18 @@ def solve_request(raw: dict) -> dict:
         return {"status": "INVALID_INPUT", "reason": "Tryb musi być BASIC albo PRO."}
     if mode == "pro":
         raw["legs"] = 2
+    teams_data = raw.pop("teams_data", None)
     calendar = raw.pop("calendar_data", None)
     if calendar is None:
         calendar = raw.pop("calendar", None)
+    if mode == "pro" and teams_data is not None:
+        errors = validate_pro_data("teams", teams_data)
+        if errors:
+            return {"status": "INVALID_INPUT", "reason": " ".join(errors)}
+    if mode == "pro" and calendar is not None:
+        errors = validate_pro_data("calendar", calendar)
+        if errors:
+            return {"status": "INVALID_INPUT", "reason": " ".join(errors)}
     if n % 2:
         raw["allow_byes"] = True
     raw.setdefault("scored", ["K5"])  # the operator wants as few breaks as possible
@@ -67,7 +76,7 @@ def solve_request(raw: dict) -> dict:
         out = Path(d) / "result.json"
         _clock.T0 = time.time()
         t0 = time.time()
-        run(raw, str(out), budget, mode=mode)
+        run(raw, str(out), budget, mode=mode, teams_data=teams_data, calendar_data=calendar)
         res = json.loads(out.read_text(encoding="utf-8"))
     if mode == "pro" and isinstance(calendar, dict):
         res = apply_calendar_to_result(res, calendar)

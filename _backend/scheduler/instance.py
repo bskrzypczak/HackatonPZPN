@@ -23,6 +23,8 @@ class Inst:
     f_match: list = field(default_factory=list)
     sep: list = field(default_factory=list)
     groups: list = field(default_factory=list)
+    home_wishes: list = field(default_factory=list)
+    showcase_rounds: list = field(default_factory=list)
 
     @property
     def n(self) -> int:
@@ -55,6 +57,8 @@ def parse(d: dict) -> Inst:
     inst.f_match = list(d.get("forbidden_match", []))
     inst.sep = list(d.get("separated_matches", []))
     inst.groups = list(d.get("security_groups", []))
+    inst.home_wishes = list(d.get("pro_home_wishes", []))
+    inst.showcase_rounds = list(d.get("pro_showcase_rounds", []))
     if inst.mode == "in_season":
         inst.played = int(d.get("played_rounds", 0))
         inst.previous = [(m["round"] - 1, m["home"], m["away"]) for m in d.get("previous_schedule", [])]
