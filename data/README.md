@@ -187,4 +187,6 @@ Panel operatora może korzystać z `POST /validate-data`, wysyłając wybrane do
 ```
 
 Odpowiedź zawiera `status` (`VALID` albo `INVALID_INPUT`), listę poprawnie sprawdzonych typów w `validated`
-i błędy po polsku w obiekcie `errors`, pogrupowane według typu pliku.
+i błędy po polsku w obiekcie `errors`, pogrupowane według typu pliku. W trybie PRO `referees.json` służy
+do przydziału sędziów po przydziale godzin: wymaga `teams.json`, a daty `unavailable` wymagają dat meczów
+(zwykle dostarczanych przez `calendar.json`). Bez pliku sędziów solver pozostawia mecze bez obsady.

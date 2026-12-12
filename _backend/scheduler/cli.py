@@ -19,6 +19,7 @@ from .patterns import applicable as patterns_applicable, fit_patterns, twin_mode
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
 from .calendar import build_calendar_plan
+from .referees import RefereeAssignmentError, RefereeAssignmentTimeout, assign_referees
 from .timeslots import DEFAULT_TIMESLOTS, TimeslotAssignmentError, assign_match_slots
 
 
@@ -219,8 +220,9 @@ def run(
     teams_data: dict | None = None,
     calendar_data: dict | None = None,
     timeslots_data: dict | None = None,
+    referees_data: dict | None = None,
 ) -> None:
-    """Solve the schedule, then assign PRO fixtures to concrete timeslots."""
+    """Solve the schedule, then assign PRO fixtures to timeslots and referees."""
     if mode != "pro":
         _run_schedule(raw, out_path, budget, log, mode, teams_data, calendar_data)
         return
@@ -253,7 +255,17 @@ def run(
                 timeslots_data if timeslots_data is not None else DEFAULT_TIMESLOTS,
                 time_limit=remaining,
             )
-        except TimeslotAssignmentError as error:
+            if referees_data is not None:
+                remaining = max(0.2, total_budget - (time.time() - clock.T0))
+                result = assign_referees(
+                    result,
+                    teams_data,
+                    referees_data,
+                    time_limit=remaining,
+                )
+        except RefereeAssignmentTimeout as error:
+            result = {"status": "UNKNOWN", "reason": str(error)}
+        except (TimeslotAssignmentError, RefereeAssignmentError) as error:
             result = {"status": "INVALID_INPUT", "reason": str(error)}
     write_json_atomic(out_path, result)
 
@@ -330,5 +342,6 @@ def main(argv=None) -> int:
         teams_data=loaded_data.get("teams") if a.pro else None,
         calendar_data=loaded_data.get("calendar") if a.pro else None,
         timeslots_data=loaded_data.get("timeslots") if a.pro else None,
+        referees_data=loaded_data.get("referees") if a.pro else None,
     )
     return 0

@@ -73,6 +73,53 @@ def test_basic_and_pro_cli_modes(tmp_path):
     assert all("attractiveness" in match for match in pro["matches"])
 
 
+def test_pro_cli_assigns_referees_from_referee_file(tmp_path):
+    source = tmp_path / "input.json"
+    output = tmp_path / "output.json"
+    teams = {
+        "teams": [{
+            "name": name,
+            "city": name,
+            "lat": 52 + index * 0.1,
+            "lon": 19 + index * 0.1,
+            "stadium": "Stadion",
+            "capacity": 1000,
+            "floodlights": True,
+            "power_rating": 50,
+        } for index, name in enumerate("ABCD")],
+        "derbies": [],
+        "shared_stadiums": [],
+        "wishes": [],
+    }
+    referees = {"referees": [
+        {
+            "id": f"R{index}",
+            "name": f"Referee {index}",
+            "city": f"City {index}",
+            "lat": 54,
+            "lon": 20,
+            "rating": 80 - index,
+            "unavailable": [],
+        }
+        for index in range(1, 9)
+    ]}
+    teams_path = tmp_path / "teams.json"
+    referees_path = tmp_path / "referees.json"
+    teams_path.write_text(json.dumps(teams), encoding="utf-8")
+    referees_path.write_text(json.dumps(referees), encoding="utf-8")
+    source.write_text(json.dumps({"teams": list("ABCD")}), encoding="utf-8")
+
+    assert main([
+        "--pro", "--input", str(source), "--output", str(output), "--time-limit", "10",
+        "--teams", str(teams_path), "--referees", str(referees_path),
+    ]) == 0
+
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["status"] == "FEASIBLE", result
+    assert all(match.get("referee") in {ref["id"] for ref in referees["referees"]}
+               for match in result["matches"])
+
+
 def test_validate_pro_data_cli_accepts_all_four_files(tmp_path, capsys):
     paths = _write_pro_data(tmp_path)
     args = ["--validate-data"]
