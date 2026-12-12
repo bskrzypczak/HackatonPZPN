@@ -293,6 +293,7 @@ def assign_match_slots(
         match["day"] = slot["day"]
         match["time"] = slot["time"]
         match["slot"] = f"{slot['day']} {slot['time']}"
+        match["slot_value"] = slot.get("value", 0)
 
     if calendar is None and winter_months and any(
         team.get("floodlights") is False for team in team_data.values()

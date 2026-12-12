@@ -6,6 +6,7 @@ and the home/away matrix, export CSV.
 from scheduler import clock  # noqa: F401  (first: starts the process clock)
 
 import json
+import re
 import tempfile
 import threading
 import time
@@ -15,6 +16,7 @@ from pathlib import Path
 from scheduler import clock as _clock
 from scheduler.cli import run
 from scheduler.pro_data import validate_pro_data
+from scheduler.reports import explain_match, export_csv, export_ical
 
 PORT = 8000
 LOCK = threading.Lock()  # one calculation at a time (CP-SAT uses both cores)
@@ -148,6 +150,55 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b'{"error":"not found"}')
 
     def do_POST(self):
+        if self.path in ("/export/csv", "/export/ical", "/explain-match"):
+            try:
+                request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+                if not isinstance(request, dict):
+                    raise ValueError("Żądanie musi być obiektem JSON.")
+                schedule = request.get("schedule")
+                if not isinstance(schedule, dict) or not isinstance(schedule.get("matches"), list):
+                    raise ValueError("Żądanie musi zawierać terminarz w polu schedule.")
+                if self.path == "/export/csv":
+                    content = export_csv(schedule, request.get("team"))
+                    body = content.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/csv; charset=utf-8")
+                    self.send_header("Content-Disposition", 'attachment; filename="terminarz.csv"')
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if self.path == "/export/ical":
+                    team = request.get("team")
+                    if not isinstance(team, str) or not team:
+                        raise ValueError("Eksport iCal wymaga nazwy drużyny w polu team.")
+                    body = export_ical(schedule, team).encode("utf-8")
+                    filename = re.sub(r"[^A-Za-z0-9._-]+", "-", team).strip("-") or "klub"
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/calendar; charset=utf-8")
+                    self.send_header("Content-Disposition", f'attachment; filename="{filename}.ics"')
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                result = explain_match(
+                    schedule,
+                    request.get("round"),
+                    request.get("home"),
+                    request.get("away"),
+                    request=request.get("constraints"),
+                    teams_data=request.get("teams_data"),
+                    calendar_data=request.get("calendar_data"),
+                    timeslots_data=request.get("timeslots_data"),
+                )
+                body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+                return self._send(200, body)
+            except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+                body = json.dumps(
+                    {"status": "INVALID_INPUT", "reason": str(error)},
+                    ensure_ascii=False,
+                ).encode("utf-8")
+                return self._send(400, body)
         if self.path == "/validate-data":
             try:
                 request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
