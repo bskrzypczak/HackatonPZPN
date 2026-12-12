@@ -1,0 +1,28 @@
+===== K23_p01
+test K23_p01 (K23), token valid 20 s
+program finished in 16.3 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p02
+test K23_p02 (K23), token valid 20 s
+program finished in 16.5 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p03
+test K23_p03 (K23), token valid 20 s
+program finished in 16.3 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p04
+test K23_p04 (K23), token valid 20 s
+program finished in 16.8 s
+PASS: valid schedule
+  K23: 0.9876
+flag: yes
+

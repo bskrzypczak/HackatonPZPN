@@ -1,0 +1,590 @@
+===== base_p01
+test base_p01 (base), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+flag: yes
+
+===== base_p02
+test base_p02 (base), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+flag: yes
+
+===== base_p03
+test base_p03 (base), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+flag: yes
+
+===== base_p04
+test base_p04 (base), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+flag: yes
+
+===== base_p05
+test base_p05 (base), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+flag: yes
+
+===== K1_p01
+test K1_p01 (K1), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K1: 1.0
+flag: yes
+
+===== K1_p02
+test K1_p02 (K1), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K1: 1.0
+flag: yes
+
+===== K1_p03
+test K1_p03 (K1), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K1: 1.0
+flag: yes
+
+===== K1_p04
+test K1_p04 (K1), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K1: 1.0
+flag: yes
+
+===== K3_p01
+test K3_p01 (K3), token valid 20 s
+program finished in 17.1 s
+PASS: valid schedule
+  K3: 1.0
+flag: yes
+
+===== K3_p02
+test K3_p02 (K3), token valid 20 s
+program finished in 17.1 s
+PASS: valid schedule
+  K3: 1.0
+flag: yes
+
+===== K3_p03
+test K3_p03 (K3), token valid 20 s
+program finished in 17.1 s
+PASS: valid schedule
+  K3: 1.0
+flag: yes
+
+===== K3_p04
+test K3_p04 (K3), token valid 20 s
+program finished in 17.2 s
+PASS: valid schedule
+  K3: 1.0
+flag: yes
+
+===== K4_p01
+test K4_p01 (K4), token valid 20 s
+program finished in 0.4 s
+PASS: valid schedule
+  K4: 1.0
+flag: yes
+
+===== K4_p02
+test K4_p02 (K4), token valid 20 s
+program finished in 1.0 s
+PASS: valid schedule
+  K4: 1.0
+flag: yes
+
+===== K4_p03
+test K4_p03 (K4), token valid 20 s
+program finished in 0.5 s
+PASS: valid schedule
+  K4: 1.0
+flag: yes
+
+===== K4_p04
+test K4_p04 (K4), token valid 20 s
+program finished in 0.8 s
+PASS: valid schedule
+  K4: 1.0
+flag: yes
+
+===== K5_p01
+test K5_p01 (K5), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  K5: 1.0
+flag: yes
+
+===== K5_p02
+test K5_p02 (K5), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K5: 1.0
+flag: yes
+
+===== K5_p03
+test K5_p03 (K5), token valid 60 s
+program finished in 1.2 s
+PASS: valid schedule
+  K5: 1.0
+flag: yes
+
+===== K5_p04
+test K5_p04 (K5), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  K5: 1.0
+flag: yes
+
+===== K6_p01
+test K6_p01 (K6), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K6: 1.0
+flag: yes
+
+===== K6_p02
+test K6_p02 (K6), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K6: 1.0
+flag: yes
+
+===== K6_p03
+test K6_p03 (K6), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K6: 1.0
+flag: yes
+
+===== K6_p04
+test K6_p04 (K6), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K6: 1.0
+flag: yes
+
+===== K7_p01
+test K7_p01 (K7), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K7: 1.0
+flag: yes
+
+===== K7_p02
+test K7_p02 (K7), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K7: 1.0
+flag: yes
+
+===== K7_p03
+test K7_p03 (K7), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K7: 1.0
+flag: yes
+
+===== K7_p04
+test K7_p04 (K7), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K7: 1.0
+flag: yes
+
+===== K8_p01
+test K8_p01 (K8), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K8: 1.0
+flag: yes
+
+===== K8_p02
+test K8_p02 (K8), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K8: 1.0
+flag: yes
+
+===== K8_p03
+test K8_p03 (K8), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K8: 1.0
+flag: yes
+
+===== K8_p04
+test K8_p04 (K8), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K8: 1.0
+flag: yes
+
+===== K13_p01
+test K13_p01 (K13), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K13: 1.0
+flag: yes
+
+===== K13_p02
+test K13_p02 (K13), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K13: 1.0
+flag: yes
+
+===== K13_p03
+test K13_p03 (K13), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K13: 1.0
+flag: yes
+
+===== K13_p04
+test K13_p04 (K13), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K13: 1.0
+flag: yes
+
+===== K14_p01
+test K14_p01 (K14), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K14: 1.0
+flag: yes
+
+===== K14_p02
+test K14_p02 (K14), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K14: 1.0
+flag: yes
+
+===== K14_p03
+test K14_p03 (K14), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K14: 1.0
+flag: yes
+
+===== K14_p04
+test K14_p04 (K14), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K14: 1.0
+flag: yes
+
+===== K15_p01
+test K15_p01 (K15), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K15: 1.0
+flag: yes
+
+===== K15_p02
+test K15_p02 (K15), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K15: 1.0
+flag: yes
+
+===== K15_p03
+test K15_p03 (K15), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K15: 1.0
+flag: yes
+
+===== K15_p04
+test K15_p04 (K15), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K15: 1.0
+flag: yes
+
+===== K16_p01
+test K16_p01 (K16), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K16: 1.0
+flag: yes
+
+===== K16_p02
+test K16_p02 (K16), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K16: 1.0
+flag: yes
+
+===== K16_p03
+test K16_p03 (K16), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K16: 1.0
+flag: yes
+
+===== K16_p04
+test K16_p04 (K16), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K16: 1.0
+flag: yes
+
+===== K17_p01
+test K17_p01 (K17), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K17: 1.0
+flag: yes
+
+===== K17_p02
+test K17_p02 (K17), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K17: 1.0
+flag: yes
+
+===== K17_p03
+test K17_p03 (K17), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K17: 1.0
+flag: yes
+
+===== K17_p04
+test K17_p04 (K17), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K17: 1.0
+flag: yes
+
+===== K18_p01
+test K18_p01 (K18), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K18: 1.0
+flag: yes
+
+===== K18_p02
+test K18_p02 (K18), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  K18: 1.0
+flag: yes
+
+===== K18_p03
+test K18_p03 (K18), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K18: 1.0
+flag: yes
+
+===== K18_p04
+test K18_p04 (K18), token valid 60 s
+program finished in 0.4 s
+PASS: valid schedule
+  K18: 1.0
+flag: yes
+
+===== K19_p01
+test K19_p01 (K19), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K19: 1.0
+flag: yes
+
+===== K19_p02
+test K19_p02 (K19), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K19: 1.0
+flag: yes
+
+===== K19_p03
+test K19_p03 (K19), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K19: 1.0
+flag: yes
+
+===== K19_p04
+test K19_p04 (K19), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K19: 1.0
+flag: yes
+
+===== K20_p01
+test K20_p01 (K20), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K20: 1.0
+flag: yes
+
+===== K20_p02
+test K20_p02 (K20), token valid 60 s
+program finished in 0.4 s
+PASS: test has no solution and the program proved it
+  K20: 1.0
+flag: yes
+
+===== K20_p03
+test K20_p03 (K20), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K20: 1.0
+flag: yes
+
+===== K20_p04
+test K20_p04 (K20), token valid 60 s
+program finished in 0.5 s
+PASS: test has no solution and the program proved it
+  K20: 1.0
+flag: yes
+
+===== K23_p01
+test K23_p01 (K23), token valid 20 s
+program finished in 16.3 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p02
+test K23_p02 (K23), token valid 20 s
+program finished in 16.4 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p03
+test K23_p03 (K23), token valid 20 s
+program finished in 1.9 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== K23_p04
+test K23_p04 (K23), token valid 20 s
+program finished in 16.3 s
+PASS: valid schedule
+  K23: 1.0
+flag: yes
+
+===== L1_p01
+test L1_p01 (L1), token valid 60 s
+program finished in 1.1 s
+PASS: test has no solution and the program proved it
+  L1: 1.0
+flag: yes
+
+===== L1_p02
+test L1_p02 (L1), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L1: 1.0
+flag: yes
+
+===== L1_p03
+test L1_p03 (L1), token valid 60 s
+program finished in 0.7 s
+PASS: test has no solution and the program proved it
+  L1: 1.0
+flag: yes
+
+===== L1_p04
+test L1_p04 (L1), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L1: 1.0
+flag: yes
+
+===== L2_p01
+test L2_p01 (L2), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L2: 1.0
+flag: yes
+
+===== L2_p02
+test L2_p02 (L2), token valid 60 s
+program finished in 0.8 s
+PASS: test has no solution and the program proved it
+  L2: 1.0
+flag: yes
+
+===== L2_p03
+test L2_p03 (L2), token valid 60 s
+program finished in 0.8 s
+PASS: test has no solution and the program proved it
+  L2: 1.0
+flag: yes
+
+===== L2_p04
+test L2_p04 (L2), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L2: 1.0
+flag: yes
+
+===== L4_p01
+test L4_p01 (L4), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L4: 1.0
+flag: yes
+
+===== L4_p02
+test L4_p02 (L4), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L4: 1.0
+flag: yes
+
+===== L4_p03
+test L4_p03 (L4), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L4: 1.0
+flag: yes
+
+===== L4_p04
+test L4_p04 (L4), token valid 60 s
+program finished in 0.5 s
+PASS: valid schedule
+  L4: 1.0
+flag: yes
+
+===== L5_p01
+test L5_p01 (L5), token valid 60 s
+program finished in 0.7 s
+PASS: valid schedule
+  L5: 1.0
+flag: yes
+
+===== L5_p02
+test L5_p02 (L5), token valid 60 s
+program finished in 50.1 s
+PASS: valid schedule
+  L5: 1.0
+flag: yes
+
+===== L5_p03
+test L5_p03 (L5), token valid 60 s
+program finished in 0.6 s
+PASS: valid schedule
+  L5: 1.0
+flag: yes
+
+===== L5_p04
+test L5_p04 (L5), token valid 60 s
+program finished in 50.1 s
+PASS: valid schedule
+  L5: 1.0
+flag: yes
+

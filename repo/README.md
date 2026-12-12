@@ -50,6 +50,8 @@ scheduler/
   search.py              ustawienia solvera, zapis najlepszego terminarza na bieżąco
   explain.py             rdzeń sprzeczności i redukcja do zbioru nieredukowalnego (K19/K20)
   lns.py                 przeszukiwanie lokalne dla K23 (jak najmniej zmienionych meczów)
+  patterns.py            skrót dla przerw: wzory dom/wyjazd z minimum n-2 przerw, pary dobierane swobodnie
+  canonical.py           szablon metody kołowej (z niego biorą się wzory dla patterns.py)
   cli.py                 budżet czasu, kolejność prób, statusy
 ```
 
@@ -67,6 +69,16 @@ Najważniejsze decyzje:
 * **Sprzeczności.** Każdy warunek z identyfikatorem dostaje literał założenia. Solver zwraca rdzeń
   niewykonalności, a potem „filtr usuwający” sprawdza, czy po wyrzuceniu któregokolwiek warunku terminarz
   istnieje (nieredukowalność, K20).
+* **Najpierw wzory, potem pary (przerwy).** W jednej rundzie ligi parzystej minimum to n−2 przerw
+  (bez przerwy mogą być tylko dwie drużyny: DWDW… i WDWD…). Szablon metody kołowej osiąga to minimum, a liczba
+  przerw zależy tylko od jego zestawu wzorów dom/wyjazd. Bierzemy więc te wzory (8 różnych zestawów dla
+  przesunięć, odwrócenia i zamiany dom/wyjazd), CP-SAT przypisuje drużyny do wzorów i swobodnie dobiera pary,
+  ze wszystkimi regułami twardymi. Gdy się uda, mamy dowodliwie najlepszy wynik w około sekundę. Gdy telewizja
+  wymusza na którejś drużynie dwie przerwy, każdy zestaw odpada w setnych sekundy.
+* **„Bliźniaki” (drugi krok).** Jak w szablonie, drużyny łączymy w pary o zawsze przeciwnym statusie
+  dom/wyjazd, a każda drużyna ma najwyżej 2 przerwy. To ograniczenie tylko zawęża poszukiwania (nigdy nie daje
+  błędnego terminarza i nie służy do dowodu sprzeczności), a terminarze bliskie minimum znajduje w kilka sekund
+  (np. jawny L5_02: 16 przerw = cel jury). Potem zwykły model może już tylko poprawić zapisany wynik.
 * **K23.** Rozwiązanie startowe to stary terminarz (hint), potem LNS: najpierw naprawa starego terminarza
   tylko wokół drużyn dotkniętych nowymi warunkami, potem losowe poprawki sąsiedztwa.
 * **Budżet czasu** (cały proces razem z importem): 7 s dla 8 drużyn, 17 s dla K3/K4/K23 i lig nieparzystych
@@ -128,4 +140,170 @@ terminarz łamiący H5 (`test_removing_security_rule_is_detected`).
 * Raport sprzeczności jest nieredukowalny, jeśli starczy czasu na filtr usuwający; przy bardzo dużych ligach
   może zostać rdzeń, który nie jest jeszcze minimalny.
 * Warunki bez testów na tym hackathonie (K9–K12, K21, K22, K24–K30, L3, L6) nie są zaimplementowane.
-* Przy L5 (liga 16 drużyn, jak najmniej przerw) wynik jest bliski, ale nie zawsze równy celowi jury.
+* Przy L5 (liga 16 drużyn, jak najmniej przerw) minimum n−2 osiągamy zawsze, gdy da się je pogodzić z warunkami.
+  Gdy mecze TV wymuszają więcej przerw, wynik daje krok „bliźniaków” (wszystkie testy jawne i z puli API
+  osiągają cel jury), ale nie ma dowodu, że tak będzie na każdym teście ukrytym.
+
+## Tryb PRO – plan rozwoju (zadania)
+
+Wszystkie zespoły mają komplet punktów z testów, więc o wyniku zdecyduje wartość biznesowa. Tryb BASIC to
+obecny solver (dokładnie to, czego wymaga konkurs). Tryb PRO dokłada kalendarz, godziny, sędziów i ocenę
+atrakcyjności meczów.
+
+### Zasady architektury
+
+* **BASIC jest nietykalny.** Jury uruchamia obraz Dockera bez flag, więc `Dockerfile` przekazuje `--basic`
+  (albo: PRO bez pól PRO w danych zachowuje się identycznie jak BASIC). Test regresji: wynik BASIC bit w bit
+  taki sam jak przed zmianami na wszystkich testach jawnych.
+* **PRO = kolejne etapy po BASIC**, każdy z osobnym, małym modelem:
+  1. *Kalendarz*: kolejki -> daty (weekendy, przerwy, puchary).
+  2. *Pary i gospodarze*: obecny solver + nowe cele miękkie (hity, mecze o stawkę, życzenia klubów).
+  3. *Godziny*: mecze kolejki -> sloty (dzień, godzina) według atrakcyjności.
+  4. *Sędziowie*: przydział do meczów.
+  5. *Raporty*: sprawiedliwość, ekspozycja w TV, kilometry, eksport.
+* **Format wyniku PRO jest nadzbiorem BASIC**: każdy mecz ma dalej `round`, `home`, `away`, a dochodzą
+  `date`, `time`, `slot`, `referee`, `attractiveness`.
+* **Dane przykładowe są oznaczone jako szacunkowe.** Frekwencje i oglądalność w demo nie udają oficjalnych
+  danych, chyba że podamy źródło.
+
+### Zadania
+
+Priorytet: **P1** – rdzeń prezentacji, **P2** – mocne uzupełnienie, **P3** – jeśli starczy czasu.
+
+**Etap 0. Szkielet trybu PRO i dane**
+- [ ] T0.1 (P1) Flaga `--basic` w CLI, `ENTRYPOINT` w Dockerfile z `--basic`, przełącznik BASIC/PRO w UI.
+- [ ] T0.2 (P1) Test regresji: BASIC daje te same wyniki co dziś na 45 testach jawnych.
+- [ ] T0.3 (P1) Ustalenie formatu danych: osobne pliki JSON (opis niżej), każdy z polem `schema_version`,
+      walidacja z czytelnymi błędami po polsku. W CLI: `--teams`, `--referees`, `--calendar`, `--timeslots`
+      obok `--input`; w UI każdy plik można wgrać albo wypełnić w formularzu.
+- [ ] T0.4 (P1) Dane Ekstraklasy – drużyny (`teams.json`): 18 klubów, miasta ze współrzędnymi, stadion,
+      pojemność, frekwencje z ostatnich 10 sezonów, oglądalność TV, puchary europejskie, oświetlenie.
+      Każda liczba ze źródłem (pole `source`) albo oznaczona jako szacunek.
+- [ ] T0.5 (P1) Dane – sędziowie (`referees.json`): lista sędziów Ekstraklasy (identyfikator, miasto, rating).
+- [ ] T0.6 (P1) Dane – kalendarz (`calendar.json`): sezon, przerwa zimowa, okna FIFA, tygodnie pucharów
+      europejskich, święta państwowe, święta lokalne.
+- [ ] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
+      do wyboru w UI jako gotowy zestaw albo do wgrania własny.
+- [ ] T0.8 (P1) PRO zawsze liczy pełny sezon (dwie rundy, lustro).
+
+**Format danych PRO (szkic do ustalenia razem)**
+
+Plik konkursowy (`--input`) zostaje bez zmian. Dodatkowe pliki są opcjonalne: bez nich PRO liczy tyle,
+ile się da (np. bez `referees.json` nie obsadza sędziów).
+
+`teams.json`
+```json
+{"schema_version": "pro-1",
+ "teams": [{"name": "Lech", "city": "Poznań", "lat": 52.40, "lon": 16.92,
+            "stadium": "Enea Stadion", "capacity": 42837, "floodlights": true,
+            "power_rating": 82, "plays_in_europe": true,
+            "championship_fight": true, "relegation_fight": false,
+            "attendance": {"2016/17": 15000, "...": 0, "2025/26": 25000},
+            "tv_viewers": 450000, "timezone": "Europe/Warsaw",
+            "source": "…"}],
+ "derbies": [["Lech", "Warta"]],
+ "shared_stadiums": [],
+ "wishes": [{"team": "Lech", "type": "away_only", "from": "2027-03-01", "to": "2027-03-31",
+             "reason": "przebudowa murawy"}]}
+```
+
+`referees.json`
+```json
+{"schema_version": "pro-1",
+ "referees": [{"id": "R01", "city": "Płock", "lat": 52.55, "lon": 19.70, "rating": 95,
+               "unavailable": ["2026-10-10"]}]}
+```
+
+`calendar.json`
+```json
+{"schema_version": "pro-1",
+ "season": {"start": "2026-07-17", "end": "2027-05-23"},
+ "blocked": [{"from": "2026-12-14", "to": "2027-01-30", "reason": "przerwa zimowa"}],
+ "national_team_windows": [{"from": "2026-09-07", "to": "2026-09-15"}],
+ "european_weeks": [{"from": "2026-09-15", "to": "2026-09-18", "days": ["tue", "wed", "thu"]}],
+ "midweek_allowed": true,
+ "local_events": [{"date": "2026-08-01", "city": "Warszawa", "wish": "home", "name": "Rocznica Powstania"},
+                  {"date": "2026-12-04", "team": "Górnik", "wish": "home", "name": "Barbórka"}]}
+```
+
+`timeslots.json`
+```json
+{"schema_version": "pro-1",
+ "slots": [{"day": "fri", "time": "18:00", "value": 1}, {"day": "fri", "time": "20:30", "value": 2},
+           {"day": "sat", "time": "14:45", "value": 2}, {"day": "sat", "time": "17:30", "value": 3},
+           {"day": "sat", "time": "20:15", "value": 3}, {"day": "sun", "time": "12:15", "value": 1},
+           {"day": "sun", "time": "14:45", "value": 2}, {"day": "sun", "time": "17:30", "value": 3},
+           {"day": "mon", "time": "19:00", "value": 1}],
+ "winter_months": [11, 12, 2, 3], "evening_from": "17:00"}
+```
+(godziny w szkicu są przykładowe – prawdziwy układ Ekstraklasy wpiszemy przy zbieraniu danych)
+
+**Etap 1. Kalendarz (kolejki -> daty)**
+- [ ] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.
+- [ ] T1.2 (P1) Przypisanie kolejek do weekendów po kolei. Gdy weekendów brakuje: kolejki w tygodniu
+      (wtorek/środa), a gdy i to nie wystarcza – czytelny komunikat, ile terminów brakuje.
+- [ ] T1.3 (P2) Tygodnie europejskich pucharów (wt/śr Liga Mistrzów, czw Liga Europy/Konferencji) jako dane
+      do odpoczynku drużyn w etapie 3.
+- [ ] T1.4 (P2) Święta lokalne: data + miasto/drużyna -> miękkie życzenie „u siebie” w kolejce najbliższej dacie
+      (np. 1 sierpnia Warszawa, 4 grudnia Barbórka – Górnik Zabrze).
+
+**Etap 2. Pary i gospodarze – nowe cele miękkie**
+- [ ] T2.1 (P1) Ocena atrakcyjności (dane z `teams.json`) meczu 0–100: rating obu drużyn, kibice na stadionie, widzowie TV,
+      wypełnienie stadionu, trend frekwencji z 10 lat (nachylenie prostej), premia za derby i stawkę.
+      Wagi w konfiguracji.
+- [ ] T2.2 (P1) Równomierne hity: „hit” = atrakcyjność powyżej progu; ograniczenie liczby hitów na kolejkę
+      (albo kara za odchylenie od średniej).
+- [ ] T2.3 (P2) Mecze o stawkę: pary `championship_fight` i `relegation_fight` w ostatnich 3–5 kolejkach
+      sezonu (cel miękki z wagą).
+- [ ] T2.4 (P2) Życzenia klubów: przebudowa stadionu (same wyjazdy w zakresie dat – istniejący `home_forbidden`
+      na zakresie), wydarzenie na stadionie w danym dniu, wspólny stadion dwóch drużyn (nigdy obie u siebie
+      w tej samej kolejce – istniejąca para ochrony).
+- [ ] T2.5 (P1) Kolejność celów: twarde reguły -> przerwy (z małym luzem względem najlepszego wyniku) ->
+      cele PRO, żeby PRO nie psuło jakości terminarza.
+
+**Etap 3. Godziny (mecze -> sloty)**
+- [ ] T3.1 (P1) Wczytanie `timeslots.json` (domyślnie zestaw Ekstraklasy). Liczba slotów musi wystarczyć na
+      mecze kolejki, inaczej czytelny komunikat.
+- [ ] T3.2 (P1) Model przydziału na cały sezon: maksymalizuj suma(atrakcyjność meczu × wartość slotu),
+      jeden mecz na slot.
+- [ ] T3.3 (P1) Sprawiedliwość TV: każda drużyna ma co najmniej X i najwyżej Y meczów w slotach top w sezonie
+      (realny zapis w umowach telewizyjnych).
+- [ ] T3.4 (P2) Europejskie puchary: drużyna grająca w pucharach nie gra w pt/pn, z odpoczynkiem co najmniej
+      2 dni po meczu czwartkowym i przed meczem we wtorek/środę.
+- [ ] T3.5 (P2) Oświetlenie: drużyna bez oświetlenia nie gra wieczorem u siebie w miesiącach zimowych.
+- [ ] T3.6 (P2) Bezpieczeństwo: dwa mecze podwyższonego ryzyka w tym samym mieście nie tego samego dnia
+      (obciążenie policji).
+- [ ] T3.7 (P3) Strefy czasowe drużyn: godzina meczu w akceptowanym oknie lokalnym obu drużyn
+      (dla ligi krajowej nieaktywne, ważne przy rozgrywkach międzynarodowych).
+
+**Etap 4. Sędziowie**
+- [ ] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (współrzędne), rating, niedostępność.
+- [ ] T4.2 (P1) Twarde: sędzia nie prowadzi meczu drużyny ze swojego miasta, jeden mecz na kolejkę.
+- [ ] T4.3 (P2) Najlepsi sędziowie do meczów o największej wadze (atrakcyjność + stawka, nie sam rating drużyn).
+- [ ] T4.4 (P2) Ta sama drużyna nie u tego samego sędziego częściej niż raz na N kolejek.
+- [ ] T4.5 (P3) Kilometry: dom -> stadion -> dom, mniejsza waga niż pozostałe cele.
+
+**Etap 5. Raporty i eksport**
+- [ ] T5.1 (P1) Raport sprawiedliwości na drużynę: wzór dom/wyjazd, przerwy, mecze w slotach top, kilometry.
+- [ ] T5.2 (P1) Wykres hitów na kolejkę (pokazuje równomierność).
+- [ ] T5.3 (P2) Eksport CSV i iCal (kalendarz klubu do telefonu).
+- [ ] T5.4 (P2) „Dlaczego tak?” – dla wybranego meczu lista reguł, które ustaliły jego termin.
+
+**Etap 6. UI**
+- [ ] T6.1 (P1) Przełącznik BASIC/PRO.
+- [ ] T6.1a (P1) Wgrywanie każdego pliku osobno (`teams`, `referees`, `calendar`, `timeslots`) z podglądem
+      i komunikatami walidacji; pobranie aktualnej wersji jako JSON.
+- [ ] T6.1b (P1) Kalendarz w UI: zaznaczanie przerw reprezentacyjnych, tygodni pucharów, świąt i przerwy
+      zimowej na widoku miesięcy (to samo, co w `calendar.json`).
+- [ ] T6.1c (P2) Edycja sędziów i slotów w tabeli (dodaj/usuń wiersz), gotowy zestaw „Ekstraklasa” do wyboru.
+- [ ] T6.2 (P1) Postęp na żywo: najlepsza dotychczasowa liczba przerw i etap, ciekawostki w trakcie liczenia
+      (np. liczba możliwych wyborów gospodarzy dla tej ligi, minimum przerw n−2 i dlaczego).
+- [ ] T6.3 (P1) Widok kalendarza (kolejka -> daty -> godziny, kolorem atrakcyjność) i widok drużyny.
+- [ ] T6.4 (P2) Mapa meczów kolejki i tras sędziów.
+- [ ] T6.5 (P2) Scenariusz „co jeśli”: zmiana jednego warunku i podgląd różnic względem poprzedniej wersji
+      (wykorzystuje tryb K23 – jak najmniej zmian).
+
+**Etap 7. Prezentacja**
+- [ ] T7.1 (P1) Scenariusz demo na 10 minut: BASIC (195/195) -> przełącznik PRO -> kalendarz z przerwami ->
+      godziny i hity -> sędziowie -> zmiana w trakcie sezonu.
+- [ ] T7.2 (P1) Slajd „jak to działa”: wzory dom/wyjazd, minimum n−2, etapy PRO.

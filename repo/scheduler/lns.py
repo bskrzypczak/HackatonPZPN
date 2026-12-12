@@ -27,6 +27,7 @@ def violated_teams(mo: Model, prev) -> set:
     for (r, i, j) in prev:
         home_in.setdefault(r, set()).add(i)
     F: set = set()
+    hot: set = set()  # rounds touched by the violated conditions (used to grow the repair set)
     for p in inst.tv:
         a, b = idx[p["teams"][0]], idx[p["teams"][1]]
         ok = rnd(a, b) == p["round"] - 1
@@ -35,10 +36,14 @@ def violated_teams(mo: Model, prev) -> set:
             ok = (p["round"] - 1, h, b if h == a else a) in prev
         if not ok:
             F |= {a, b}
+            hot.add(p["round"] - 1)
+            if rnd(a, b) is not None:
+                hot.add(rnd(a, b))
     for z in inst.h_forb:
         t = idx[z["team"]]
         if any((r - 1, t, j) in prev for r in z["rounds"] for j in T):
             F.add(t)
+            hot |= {r - 1 for r in z["rounds"]}
     for z in inst.h_req:
         t = idx[z["team"]]
         if any(not any((r - 1, t, j) in prev for j in T) for r in z["rounds"]):
@@ -60,6 +65,8 @@ def violated_teams(mo: Model, prev) -> set:
         r1, r2 = rnd(a, b), rnd(c, d)
         if r1 is not None and r2 is not None and abs(r1 - r2) < sm["min_gap"]:
             F |= {a, b, c, d}
+            hot |= {r1, r2}
+    violated_teams.hot = hot
     return F
 
 
@@ -90,8 +97,29 @@ def lns_changes(mod: Model, saver: Saver, out_path, deadline, log=False):
         return cb.xs
 
     it = 0
-    F = violated_teams(mod, prev) or set(rng.sample(T, 4))
-    stage_a = True
+    F0 = violated_teams(mod, prev) or set(rng.sample(T, 4))
+    hot = getattr(violated_teams, "hot", set())
+    opp = {}  # opponents of each team in the previous schedule, by round
+    for (r, i, j) in prev:
+        opp.setdefault(i, {})[r] = j
+        opp.setdefault(j, {})[r] = i
+
+    def grow(F, k):
+        """Add k teams: first opponents of F in the conflict rounds (the matches that have to move)."""
+        cand = [opp[t][r] for t in F for r in sorted(hot) if r in opp.get(t, {}) and opp[t][r] not in F]
+        rng.shuffle(cand)
+        out = set(F)
+        for c in cand:
+            if len(out) >= len(F) + k:
+                break
+            out.add(c)
+        rest = [t for t in T if t not in out]
+        while len(out) < min(len(T), len(F) + k) and rest:
+            out.add(rest.pop(rng.randrange(len(rest))))
+        return out
+
+    F = set(F0)
+    stage_a, repairs = True, 0
     while time.time() < deadline - 0.8 and best_cost > 0:
         it += 1
         lim = min(2.5, deadline - time.time() - 0.5)
@@ -100,7 +128,17 @@ def lns_changes(mod: Model, saver: Saver, out_path, deadline, log=False):
             if log:
                 print(f"[{clock.elapsed():5.1f}s] stage A |F|={len(F)} -> {'ok' if xs is not None else 'none'}", file=sys.stderr)
             if xs is None:
-                F |= set(rng.sample([t for t in T if t not in F] or T, min(2, len(T) - len(F))))
+                F = grow(F, 2)
+                continue
+            repairs += 1
+            # a few more repairs of the same size with other teams; the best one starts stage B
+            if repairs < 3:
+                if xs is not None and cost(xs) < best_cost:
+                    best, best_cost = xs, cost(xs)
+                    write_schedule(out_path, mod, best)
+                    if log:
+                        print(f"[{clock.elapsed():5.1f}s] repair {repairs} changes={best_cost}", file=sys.stderr)
+                F = grow(F0, max(0, len(F) - len(F0)))
                 continue
             stage_a = False
         else:
@@ -116,4 +154,3 @@ def lns_changes(mod: Model, saver: Saver, out_path, deadline, log=False):
             write_schedule(out_path, mod, best)
             if log:
                 print(f"[{clock.elapsed():5.1f}s] LNS it={it} changes={best_cost}", file=sys.stderr)
-

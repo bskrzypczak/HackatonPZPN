@@ -10,11 +10,11 @@ import time
 from ortools.sat.python import cp_model
 
 from . import clock
-from .canonical import find_canonical
 from .explain import explain
 from .instance import Inst, parse
 from .lns import lns_changes
 from .model import Model
+from .patterns import applicable as patterns_applicable, fit_patterns, twin_model
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 
 
@@ -38,19 +38,33 @@ def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False
     has_soft = bool(set(inst.scored) & {"K6", "K7", "K8"})
     # first try with the scored soft conditions as hard ones; if impossible, fall back to the hard rules only
     attempts = [True, False] if has_soft else [False]
+    bounded = False
     for soft in attempts:
         remaining = deadline - time.time()
         if remaining < 0.3:
             break
         share = remaining * (0.55 if (soft and len(attempts) > 1) else 1.0)
         mod = Model(inst, use_assumptions=False, soft=soft)
-        if mod.obj_kind == "breaks" and inst.n >= 16 and not inst.odd and "K3" not in inst.scored and not soft \
-                and len(inst.tv) <= inst.n // 2:
-            # constructive shortcut: a relabelled circle schedule with the minimum number of breaks
-            found = find_canonical(inst, min(deadline - 1.0, time.time() + 2.5), (lambda s: print(s, file=sys.stderr)) if log else None)
-            if found and inst.legs == 1 and found[1] == inst.n - 2:
-                write_schedule(out_path, mod, found[0])  # n - 2 is the proven minimum for one leg
+        if mod.obj_kind == "breaks" and not soft and patterns_applicable(inst):
+            # shortcut: minimum-break home/away patterns with free pairings (n - 2 breaks = proven minimum)
+            found = fit_patterns(inst, min(deadline - 2.0, time.time() + 25.0),
+                                 log=(lambda s: print(s, file=sys.stderr)) if log else None)
+            if found:
+                write_schedule(out_path, mod, found)
                 return
+            # second shortcut: template-like "twin" schedules (each team <= 2 breaks), written as they improve
+            tw = twin_model(inst)
+            tsaver = Saver(tw, out_path, log)
+            ts = solver_params(min(20.0, deadline - time.time() - 3.0))
+            tst = ts.Solve(tw.m, tsaver)
+            if log:
+                print(f"[{clock.elapsed():5.1f}s] twins status={ts.StatusName(tst)} solutions={tsaver.count}", file=sys.stderr)
+            if tsaver.count:
+                best = sum(1 for (i, rr), b in tw.brk.items() if ts.Value(b))
+                if best <= inst.n - 2:
+                    return  # proven minimum for one leg
+                mod.add(sum(mod.brk.values()) <= best - 1)  # the main model may only improve on it
+                bounded = True
         share = (deadline - time.time()) * (0.55 if (soft and len(attempts) > 1) else 1.0)
         if mod.obj_kind == "changes":
             share = min(share, 3.0)  # then large-neighbourhood search
@@ -63,6 +77,8 @@ def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False
             if mod.obj_kind == "changes" and st == cp_model.FEASIBLE and time.time() < deadline - 1.5:
                 lns_changes(mod, saver, out_path, deadline, log)
             return
+        if bounded and os.path.exists(out_path):
+            return  # the main model could not beat the twin schedule already on disk
         if st == cp_model.INFEASIBLE and not soft:
             # INFEASIBLE_PROVEN only after the solver has proven it; otherwise UNKNOWN below
             write_json_atomic(out_path, {"status": "INFEASIBLE_PROVEN", "conflict": explain(inst, deadline) or []})
