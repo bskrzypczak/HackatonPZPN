@@ -12,7 +12,7 @@ import { buildPayload, teamNames } from '../state/payload.js';
 import { useGenerator } from '../state/useGenerator.js';
 import { navigate } from '../state/router.js';
 import { readJsonFile } from '../utils/files.js';
-import { slotsFromTimeslots } from '../utils/timeslots.js';
+import { slotsFromTimeslots, timeslotOptions } from '../utils/timeslots.js';
 import { formatDate } from '../utils/calendar.js';
 
 export default function PlannerPage() {
@@ -50,7 +50,7 @@ export default function PlannerPage() {
       const { name, data } = await readJsonFile(file);
       const res = await api.validateData({ [kind]: data });
       if (!res.ok) { setFileError({ kind, messages: res.errors.map((e) => e.message) }); return; }
-      if (kind === 'timeslots') updatePlanner({ slots: slotsFromTimeslots(data), winterMonths: data.winter_months || [] });
+      if (kind === 'timeslots') updatePlanner({ slots: slotsFromTimeslots(data), winterMonths: data.winter_months || [], slotOptions: timeslotOptions(data) });
       else updatePlanner({ calendar: data, calendarFileName: name, customBlocked: {} });
     } catch (e) {
       setFileError({ kind, messages: [e.message] });
@@ -117,6 +117,17 @@ export default function PlannerPage() {
             </div>
             {fileError?.kind === 'timeslots' && <div className="error-box" role="alert">Plik ma błędy:<ul>{fileError.messages.map((m, i) => <li key={i}>{m}</li>)}</ul></div>}
             <WeekSlotsEditor slots={planner.slots} onChange={setSlots} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+              <label htmlFor="final-sim" style={{ fontSize: 14, fontWeight: 600 }}>Mecze o stawkę o jednej godzinie</label>
+              <select id="final-sim" className="field-select" style={{ width: 'auto', height: 40 }}
+                value={planner.slotOptions?.final_rounds_simultaneous || 0}
+                onChange={(e) => updatePlanner((p) => ({ slotOptions: { ...p.slotOptions, final_rounds_simultaneous: Number(e.target.value) } }))}>
+                <option value={0}>nie</option>
+                <option value={1}>w ostatniej kolejce</option>
+                <option value={2}>w dwóch ostatnich kolejkach</option>
+              </select>
+              <span className="hint">Drużyny walczące o mistrzostwo i utrzymanie grają równocześnie, nikt nie zna wcześniej wyników rywali.</span>
+            </div>
           </section>
         )}
 

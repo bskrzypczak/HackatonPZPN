@@ -200,6 +200,11 @@ def _prepare_api_job(payload: dict) -> tuple[dict | None, list[dict]]:
         for kind in PRO_DATA_TYPES
         if payload.get(kind) is not None
     } if mode == "pro" else {}
+    if mode == "pro" and data_files.get("teams") is None and payload.get("competition") == "ekstraklasa":
+        # bez wgranego teams.json dla Ekstraklasy używamy domyślnych danych klubów (te same co lista drużyn)
+        default_teams = json.loads((DATA_DIR / "teams.json").read_text(encoding="utf-8"))
+        if set(team_names) <= {team["name"] for team in default_teams["teams"]}:
+            data_files["teams"] = default_teams
     errors.extend(_validate_api_files(data_files))
 
     if mode == "pro" and isinstance(data_files.get("teams"), dict):
@@ -440,7 +445,8 @@ def _execute_api_job(job_id: str, prepared: dict) -> None:
                 )
                 job["process"] = process
 
-            budget = _job_budget(len(prepared["raw"]["teams"]))
+            team_count = len(prepared["raw"]["teams"])
+            budget = 45.0 if prepared["mode"] == "pro" and team_count >= 16 else _job_budget(team_count)
             while process.poll() is None:
                 with JOBS_LOCK:
                     job = JOBS.get(job_id)

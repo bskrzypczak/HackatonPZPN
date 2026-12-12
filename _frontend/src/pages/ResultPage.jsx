@@ -55,7 +55,9 @@ function ResultView({ result }) {
   const rounds = useMemo(() => {
     const by = {};
     result.matches.forEach((m, i) => { (by[m.round] = by[m.round] || []).push({ ...m, _i: i }); });
-    return Object.keys(by).map(Number).sort((a, b) => a - b).map((r) => ({ round: r, matches: by[r] }));
+    // w kolejce: od piątku do poniedziałku, potem godzina (a bez dat – kolejność z backendu)
+    const byTerm = (a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.time || '').localeCompare(String(b.time || '')) || a._i - b._i;
+    return Object.keys(by).map(Number).sort((a, b) => a - b).map((r) => ({ round: r, matches: by[r].sort(byTerm) }));
   }, [result]);
   const [view, setView] = useState('cal');
   const [ri, setRi] = useState(0);
@@ -142,8 +144,16 @@ function roundDates(r) {
   const ds = r.matches.map((m) => m.date).filter(Boolean).sort();
   if (!ds.length) return '';
   const a = parseIso(ds[0]), b = parseIso(ds[ds.length - 1]);
+  if (ds[0] === ds[ds.length - 1]) return `${a.getDate()} ${MONTH_GEN[a.getMonth()]} ${a.getFullYear()}`;
   if (a.getMonth() === b.getMonth()) return `${a.getDate()}–${b.getDate()} ${MONTH_GEN[a.getMonth()]} ${a.getFullYear()}`;
   return `${a.getDate()} ${MONTH_GEN[a.getMonth()]} – ${b.getDate()} ${MONTH_GEN[b.getMonth()]} ${b.getFullYear()}`;
+}
+
+/** Mecze o tej samej godzinie (np. ostatnia kolejka grana równocześnie) – jeden blok zamiast nakładających się. */
+function sharedGroups(matches) {
+  const groups = {};
+  matches.forEach((m) => { (groups[m.time] = groups[m.time] || []).push(m); });
+  return Object.values(groups);
 }
 
 function RoundCalendar({ round, sel, onSelect }) {
@@ -181,7 +191,15 @@ function RoundCalendar({ round, sel, onSelect }) {
                 {d && <span style={{ fontSize: 12, color: 'var(--muted)' }}>{formatDate(d).slice(0, 5)}</span>}
               </button>
               <div style={{ position: 'relative', height: hours.length * HOUR, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR - 1}px, #F4EFED ${HOUR - 1}px, #F4EFED ${HOUR}px)` }}>
-                {round.matches.filter((m) => (m.date || '') === d && m.time).map((m) => {
+                {sharedGroups(round.matches.filter((m) => (m.date || '') === d && m.time)).map((g) => g.length > 1 ? (
+                  <button key={`g${g[0]._i}`} type="button" className="match-block" onClick={() => onSelect({ date: d })} aria-label={`${g.length} meczów o ${g[0].time}`}
+                    style={{ position: 'absolute', left: 6, right: 6, top: (timeToHours(g[0].time) - start) * HOUR + 2, height: 2 * HOUR - 4, borderRadius: 10, border: '2px solid var(--gold)', background: '#FFF8E6', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4 }}>
+                    <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2, maxHeight: 44, overflow: 'hidden' }}>
+                      {g.flatMap((m) => [m.home, m.away]).map((t, i) => <Crest key={i} team={t} size={18} />)}
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#3A3536' }}>{g[0].time}, {g.length} meczów naraz</span>
+                  </button>
+                ) : g.map((m) => {
                   const on = sel?.match?._i === m._i;
                   const hit = (m.attractiveness ?? 0) >= HIT;
                   return (
@@ -193,7 +211,7 @@ function RoundCalendar({ round, sel, onSelect }) {
                       <span style={{ fontSize: 12, fontWeight: 700, color: '#3A3536' }}>{m.time}</span>
                     </button>
                   );
-                })}
+                }))}
               </div>
             </div>
           );
@@ -233,7 +251,7 @@ function DetailPanel({ sel, round, onSelect }) {
       </div>
       <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14 }}>
         {m.referee && <Detail label="Sędzia">{m.referee.name || m.referee.id}{m.referee.city ? ` (${m.referee.city})` : ''}</Detail>}
-        {m.attractiveness != null && <Detail label="Atrakcyjność">{m.attractiveness}/100</Detail>}
+        {m.attractiveness != null && <Detail label="Atrakcyjność">{Math.round(m.attractiveness)}/100</Detail>}
         {m.slot_value != null && <Detail label="Termin">{m.slot_value === 0 ? 'Rezerwowy' : ['', 'Niski', 'Średni', 'Top'][m.slot_value]}</Detail>}
         {hit && <span className="chip" style={{ alignSelf: 'flex-start', color: '#3A0A12', background: 'var(--gold-light)' }}>Hit kolejki</span>}
       </div>

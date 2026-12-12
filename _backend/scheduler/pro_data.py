@@ -263,6 +263,7 @@ def _timeslot_data(data: dict, errors: list[str]) -> None:
             errors.append(f"{path}.time musi być godziną w formacie GG:MM.")
         _number(slot.get("value"), f"{path}.value", errors, required=True, minimum=1, maximum=3, integer=True)
         _boolean(slot.get("reserve"), f"{path}.reserve", errors)
+        _number(slot.get("capacity"), f"{path}.capacity", errors, minimum=1, integer=True)
         if isinstance(day, str) and isinstance(time_value, str):
             key = (day, time_value)
             if key in seen:
@@ -275,10 +276,11 @@ def _timeslot_data(data: dict, errors: list[str]) -> None:
     valid_months = [month for month in months if isinstance(month, int) and not isinstance(month, bool)]
     if len(set(valid_months)) != len(valid_months):
         errors.append("winter_months nie może zawierać powtórzonych miesięcy.")
+    _number(data.get("final_rounds_simultaneous"), "final_rounds_simultaneous", errors, minimum=0, maximum=5, integer=True)
     for field in ("tv_top_min_per_team", "tv_top_max_per_team"):
         _number(data.get(field), field, errors, minimum=0, integer=True)
-    minimum = data.get("tv_top_min_per_team", 15)
-    maximum = data.get("tv_top_max_per_team", 23)
+    minimum = data.get("tv_top_min_per_team", 0)
+    maximum = data.get("tv_top_max_per_team", 10**9)
     if (
         isinstance(minimum, int) and not isinstance(minimum, bool)
         and isinstance(maximum, int) and not isinstance(maximum, bool)

@@ -15,13 +15,16 @@ from .explain import explain
 from .instance import Inst, parse
 from .lns import lns_changes
 from .model import Model
-from .patterns import applicable as patterns_applicable, fit_patterns, twin_model
+from .patterns import applicable as patterns_applicable, fit_mirrored_patterns, fit_patterns, twin_model
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
 from .calendar import build_calendar_plan
 from .referees import RefereeAssignmentError, RefereeAssignmentTimeout, assign_referees
 from .reports import build_reports
 from .timeslots import DEFAULT_TIMESLOTS, TimeslotAssignmentError, assign_match_slots
+
+
+PRO_BUDGET = 45.0
 
 
 def default_budget(inst: Inst) -> float:
@@ -131,7 +134,13 @@ def _run_schedule(
         pro_enabled = mode == "pro" and teams_data is not None
         if pro_enabled:
             mod = Model(inst, use_assumptions=False, soft=soft, objective="breaks", pro_data=teams_data)
-            phase_one = solver_params(remaining * 0.4, hint=bool(inst.previous))
+            # skrót: wzory dom/wyjazd z metody kołowej dają w sezonie lustrzanym minimum 3n - 6 przerw
+            mirrored = fit_mirrored_patterns(inst, time.time() + remaining * 0.15,
+                                             log=(lambda s: print(s, file=sys.stderr)) if log else None)
+            if mirrored:
+                for key, var in mod.x.items():
+                    mod.m.AddHint(var, 1 if key in mirrored else 0)
+            phase_one = solver_params(remaining * 0.4, hint=bool(inst.previous) or bool(mirrored))
             saver = Saver(mod, out_path, log)
             status = phase_one.Solve(mod.m, saver)
             if log:
@@ -151,8 +160,11 @@ def _run_schedule(
                         pro_data=teams_data,
                         break_limit=break_limit,
                     )
+                    # start from the phase-one schedule, so the objectives phase is never left empty-handed
+                    for key, var in pro_mod.x.items():
+                        pro_mod.m.AddHint(var, 1 if key in saver.best_x else 0)
                     pro_saver = Saver(pro_mod, out_path, log)
-                    pro_solver = solver_params(remaining, hint=bool(inst.previous))
+                    pro_solver = solver_params(remaining, hint=True)
                     pro_status = pro_solver.Solve(pro_mod.m, pro_saver)
                     if log:
                         print(f"[{clock.elapsed():5.1f}s] PRO objectives soft={soft} "
@@ -228,8 +240,11 @@ def run(
         _run_schedule(raw, out_path, budget, log, mode, teams_data, calendar_data)
         return
 
-    total_budget = budget or default_budget(parse({**raw, "legs": 2}))
-    slot_reserve = min(3.0, max(0.5, total_budget * 0.2))
+    # PRO nie jest oceniany limitami jury: dostaje więcej czasu na terminarz, godziny i sędziów
+    pro_inst = parse({**raw, "legs": 2})
+    total_budget = budget or (max(PRO_BUDGET, default_budget(pro_inst)) if pro_inst.n >= 16 else default_budget(pro_inst))
+    # time left for the timeslot and referee stages (each needs a few seconds for a full season)
+    slot_reserve = max(1.0, total_budget * (0.4 if referees_data is not None else 0.25))
     _run_schedule(
         raw,
         out_path,
@@ -248,6 +263,8 @@ def run(
         result = apply_calendar_to_result(result, calendar_data)
     if result.get("status") == "FEASIBLE":
         remaining = max(0.2, total_budget - (time.time() - clock.T0))
+        if referees_data is not None:
+            remaining = max(0.5, remaining / 2)  # the other half is for the referees
         try:
             result = assign_match_slots(
                 result,
@@ -257,7 +274,7 @@ def run(
                 time_limit=remaining,
             )
             if referees_data is not None:
-                remaining = max(0.2, total_budget - (time.time() - clock.T0))
+                remaining = max(1.0, total_budget - (time.time() - clock.T0))
                 result = assign_referees(
                     result,
                     teams_data,
@@ -265,8 +282,14 @@ def run(
                     time_limit=remaining,
                 )
         except RefereeAssignmentTimeout as error:
-            result = {"status": "UNKNOWN", "reason": str(error)}
-        except (TimeslotAssignmentError, RefereeAssignmentError) as error:
+            # brak czasu na sędziów nie kasuje gotowego terminarza
+            result.setdefault("warnings", []).append(f"Mecze bez obsady sędziowskiej: {error}")
+        except TimeslotAssignmentError as error:
+            if "limicie czasu" in str(error):
+                result.setdefault("warnings", []).append(f"Mecze bez przydzielonych godzin: {error}")
+            else:
+                result = {"status": "INVALID_INPUT", "reason": str(error)}
+        except RefereeAssignmentError as error:
             result = {"status": "INVALID_INPUT", "reason": str(error)}
     if result.get("status") == "FEASIBLE":
         result["reports"] = build_reports(

@@ -23,7 +23,7 @@ export function buildPayload(planner, competitions, options = {}) {
     teams: pro ? planner.teamsFile?.data || null : null,
     referees: pro ? planner.refereesFile?.data || null : null,
     calendar: pro ? calendarWithCustom(planner.calendar, planner.customBlocked) : null,
-    timeslots: pro ? timeslotsFromSlots(planner.slots, planner.winterMonths) : null,
+    timeslots: pro ? timeslotsFromSlots(planner.slots, planner.winterMonths, planner.slotOptions) : null,
     options                                         // np. { from_round, previous_schedule }
   };
 }

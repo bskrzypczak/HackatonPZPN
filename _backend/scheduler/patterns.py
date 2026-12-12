@@ -19,20 +19,29 @@ from .instance import Inst
 from .model import Model
 
 
-def pattern_sets(n: int, max_streak: int) -> list:
-    """Distinct minimum-break pattern sets (lists of n rows of booleans: home in round r)."""
-    out, seen = [], set()
+def pattern_sets(n: int, max_streak: int, legs: int = 1) -> list:
+    """Distinct minimum-break pattern sets (lists of n rows of booleans: home in leg-1 round r).
+    One leg: n - 2 breaks. Two mirrored legs: 3n - 6 breaks (the second leg repeats the first with venues
+    swapped, so the leg-1 rows fix every break, including the ones at the seam between the legs)."""
+    variants = []
     for flip in (False, True):
         for shift in range(n - 1):
             for rev in (False, True):
-                v = Variant(n, 1, shift, rev, flip)
-                if v.breaks != n - 2 or v.max_streak() > max_streak:
-                    continue
-                pats = [tuple(v.venue[p][r] == "H" for r in range(n - 1)) for p in range(n)]
-                key = tuple(sorted(pats))
-                if key not in seen:
-                    seen.add(key)
-                    out.append(pats)
+                v = Variant(n, legs, shift, rev, flip)
+                if v.max_streak() <= max_streak:
+                    variants.append(v)
+    if not variants:
+        return []
+    best = min(v.breaks for v in variants)
+    out, seen = [], set()
+    for v in variants:
+        if v.breaks != best:
+            continue
+        pats = [tuple(v.venue[p][r] == "H" for r in range(n - 1)) for p in range(n)]
+        key = tuple(sorted(pats))
+        if key not in seen:
+            seen.add(key)
+            out.append(pats)
     return out
 
 
@@ -40,12 +49,14 @@ def applicable(inst: Inst) -> bool:
     return inst.n >= 10 and not inst.odd and inst.legs == 1 and not inst.previous and not inst.mode
 
 
-def fit_patterns(inst: Inst, deadline: float, per_set: float = 6.0, log=None):
-    """Returns a set of (i, j, r) with i at home (leg 1) and n - 2 breaks, or None."""
-    if not applicable(inst):
-        return None
+def applicable_mirrored(inst: Inst) -> bool:
+    """Two mirrored legs (PRO): the same shortcut with 3n - 6 breaks."""
+    return inst.n >= 10 and not inst.odd and inst.legs == 2 and not inst.previous and not inst.mode
+
+
+def _fit(inst: Inst, sets: list, deadline: float, per_set: float, log=None):
     n, L = inst.n, inst.L
-    for k, pats in enumerate(pattern_sets(n, inst.max_streak)):
+    for k, pats in enumerate(sets):
         left = deadline - time.time()
         if left < 0.5:
             break
@@ -74,6 +85,20 @@ def fit_patterns(inst: Inst, deadline: float, per_set: float = 6.0, log=None):
         if st in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             return {key for key, v in mod.x.items() if s.Value(v)}
     return None
+
+
+def fit_patterns(inst: Inst, deadline: float, per_set: float = 6.0, log=None):
+    """Returns a set of (i, j, r) with i at home (leg 1) and n - 2 breaks, or None."""
+    if not applicable(inst):
+        return None
+    return _fit(inst, pattern_sets(inst.n, inst.max_streak), deadline, per_set, log)
+
+
+def fit_mirrored_patterns(inst: Inst, deadline: float, per_set: float = 4.0, log=None):
+    """Two mirrored legs: a leg-1 set of (i, j, r) whose full season has 3n - 6 breaks, or None."""
+    if not applicable_mirrored(inst):
+        return None
+    return _fit(inst, pattern_sets(inst.n, inst.max_streak, legs=2), deadline, per_set, log)
 
 
 def twin_model(inst: Inst, max_breaks_per_team: int = 2) -> Model:

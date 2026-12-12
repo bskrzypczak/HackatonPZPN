@@ -28,8 +28,9 @@ export function slotsFromTimeslots(ts) {
   }));
 }
 
-export function timeslotsFromSlots(slots, winterMonths = []) {
+export function timeslotsFromSlots(slots, winterMonths = [], options = {}) {
   return {
+    ...options, // np. final_rounds_simultaneous, limity TV z wgranego pliku
     slots: [...slots]
       .sort((a, b) => a.day - b.day || a.h - b.h)
       .map((s) => ({
@@ -40,4 +41,10 @@ export function timeslotsFromSlots(slots, winterMonths = []) {
       })),
     winter_months: winterMonths
   };
+}
+
+/** Pola timeslots.json poza slotami i miesiącami zimowymi (zachowujemy je przy wysyłce do backendu). */
+export function timeslotOptions(ts) {
+  const { slots, winter_months: winter, ...rest } = ts || {};
+  return rest;
 }

@@ -26,8 +26,6 @@ _DEFAULT_SLOTS = [
 DEFAULT_TIMESLOTS = {
     "slots": _DEFAULT_SLOTS,
     "winter_months": [11, 12, 1, 2, 3],
-    "tv_top_min_per_team": 15,
-    "tv_top_max_per_team": 23,
 }
 
 
@@ -97,7 +95,23 @@ def _is_european_rest_violation(match_date: date, european_dates: list[date]) ->
     )
 
 
-def assign_match_slots(
+def assign_match_slots(result: dict, teams_data, calendar, timeslots: dict, *, time_limit: float = 5.0) -> dict:
+    """Przydział slotów; gdy wspólna godzina ostatnich kolejek jest niewykonalna, liczy bez niej i ostrzega."""
+    try:
+        return _assign_match_slots(result, teams_data, calendar, timeslots, time_limit=time_limit)
+    except TimeslotAssignmentError as error:
+        if not timeslots.get("final_rounds_simultaneous") or "limicie czasu" in str(error):
+            raise
+        relaxed = {**timeslots, "final_rounds_simultaneous": 0}
+        result = _assign_match_slots(result, teams_data, calendar, relaxed, time_limit=time_limit)
+        result.setdefault("warnings", []).append(
+            "Nie udało się ustawić meczów o stawkę w ostatnich kolejkach o jednej godzinie "
+            f"(np. przez odpoczynek po pucharach): {error}"
+        )
+        return result
+
+
+def _assign_match_slots(
     result: dict,
     teams_data: dict | None,
     calendar: dict | None,
@@ -146,14 +160,21 @@ def assign_match_slots(
         if item.get("avoid", False)
     }
     winter_months = set(timeslots.get("winter_months", []))
-    derbies_by_city: dict[str, set[frozenset[str]]] = defaultdict(set)
-    for pair in (teams_data or {}).get("derbies", []):
-        if len(pair) != 2 or pair[0] not in team_data or pair[1] not in team_data:
-            continue
-        left_city = team_data[pair[0]].get("city")
-        if left_city and left_city == team_data[pair[1]].get("city"):
-            derbies_by_city[left_city].add(frozenset(pair))
-
+    # ostatnie kolejki: mecze drużyn walczących o mistrzostwo lub utrzymanie o jednej godzinie
+    final_count = int(timeslots.get("final_rounds_simultaneous", 0) or 0)
+    last_round = max(matches_by_round)
+    stake_teams = {
+        name for name, team in team_data.items()
+        if team.get("championship_fight") or team.get("relegation_fight")
+    }
+    simultaneous: dict[int, list[int]] = defaultdict(list)
+    if final_count > 0:
+        for round_number, indices in matches_by_round.items():
+            if round_number > last_round - final_count:
+                stake = [i for i in indices if matches[i]["home"] in stake_teams or matches[i]["away"] in stake_teams]
+                if len(stake) >= 2:
+                    simultaneous[round_number] = stake
+    shared_slot_matches = {i for indices in simultaneous.values() for i in indices}
     model = cp_model.CpModel()
     assignment = {}
     candidates_by_match: dict[int, list[tuple[int, date | None]]] = defaultdict(list)
@@ -191,18 +212,15 @@ def assign_match_slots(
             candidates_by_match[match_index].append((slot_index, actual_date))
             if actual_date in avoided_holidays:
                 holiday_assignments.append(variable)
+            if match_index in shared_slot_matches:
+                continue  # wspólny slot: pojemność i limit miasta nie dotyczą (decyzja ligi)
             slot_day = actual_date if actual_date is not None else ("round", match["round"])
             constraints_by_slot[(slot_day, slot_index)].append(variable)
-            pair = frozenset((home, away))
-            for city, city_derbies in derbies_by_city.items():
-                if pair in city_derbies:
-                    same_day = (
-                        actual_date
-                        if actual_date is not None
-                        else ("round", match["round"], slot["day"])
-                    )
-                    risky_city_candidates[(same_day, city)].append(variable)
-
+            # bezpieczeństwo: w jednym mieście najwyżej jeden mecz u siebie tego samego dnia (obciążenie policji)
+            home_city = home_data.get("city")
+            if home_city:
+                same_day = actual_date if actual_date is not None else ("round", match["round"], slot["day"])
+                risky_city_candidates[(same_day, home_city)].append(variable)
         if not candidates_by_match[match_index]:
             raise TimeslotAssignmentError(
                 f"Nie ma dostępnego slotu dla meczu {home} – {away} w kolejce {match['round']}."
@@ -215,19 +233,33 @@ def assign_match_slots(
             for match_index in indices
             for slot_index, actual_date in candidates_by_match[match_index]
         }
-        if len(available_slots) < len(indices):
+        needed = len([i for i in indices if i not in shared_slot_matches]) + (1 if simultaneous.get(round_number) else 0)
+        if len(available_slots) < needed:
             raise TimeslotAssignmentError(
-                f"Za mało dostępnych slotów: kolejka {round_number} ma {len(indices)} meczów, "
+                f"Za mało dostępnych slotów: kolejka {round_number} potrzebuje {needed} slotów, "
                 f"a po uwzględnieniu reguł dostępnych jest {len(available_slots)} slotów."
             )
 
-    for variables in constraints_by_slot.values():
-        model.AddAtMostOne(variables)
+    for (_, slot_index), variables in constraints_by_slot.items():
+        model.Add(sum(variables) <= int(slots[slot_index].get("capacity", 1)))
+    for round_number, stake in simultaneous.items():
+        chosen = [model.NewBoolVar(f"shared_{round_number}_{slot_index}") for slot_index in range(len(slots))]
+        model.AddExactlyOne(chosen)
+        for match_index in stake:
+            for slot_index in range(len(slots)):
+                if (match_index, slot_index) in assignment:
+                    model.Add(assignment[(match_index, slot_index)] == chosen[slot_index])
+                else:
+                    model.Add(chosen[slot_index] == 0)
     for variables in risky_city_candidates.values():
         model.AddAtMostOne(variables)
 
-    top_min = int(timeslots.get("tv_top_min_per_team", 15))
-    top_max = int(timeslots.get("tv_top_max_per_team", 23))
+    # limity występów w slotach top: domyślnie 60–150% średniej, żeby hity mogły trafiać na najlepsze godziny
+    top_per_round = sum(1 for slot in slots if slot.get("value", 0) >= 3 and not slot.get("reserve", False))
+    team_count = len({team for match in matches for team in (match["home"], match["away"])}) or 1
+    average_top = len(matches_by_round) * top_per_round * 2 / team_count
+    top_min = int(timeslots.get("tv_top_min_per_team", int(average_top * 0.6)))
+    top_max = int(timeslots.get("tv_top_max_per_team", -(-int(average_top * 15) // 10)))
     appearances: dict[str, list] = defaultdict(list)
     for match_index, match in enumerate(matches):
         appearances[match["home"]].append(match_index)

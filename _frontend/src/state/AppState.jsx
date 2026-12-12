@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import sampleCalendar from '../mock/sample/calendar.json';
 import sampleTimeslots from '../mock/sample/timeslots.json';
-import { slotsFromTimeslots } from '../utils/timeslots.js';
+import { slotsFromTimeslots, timeslotOptions } from '../utils/timeslots.js';
 
 const Ctx = createContext(null);
 
@@ -24,6 +24,7 @@ export function initialPlanner() {
     calendarFileName: null,
     slots: slotsFromTimeslots(sampleTimeslots),
     winterMonths: sampleTimeslots.winter_months || [],
+    slotOptions: timeslotOptions(sampleTimeslots), // ustawienia z timeslots.json poza listą slotów
     customBlocked: {}     // 'YYYY-MM-DD' -> true (dni zablokowane ręcznie w kalendarzu)
   };
 }
