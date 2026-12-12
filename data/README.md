@@ -1,0 +1,131 @@
+# Dane trybu PRO
+
+Cztery pliki JSON z danymi Ekstraklasy 2026/27. Wszystkie są opcjonalne i można je wgrać osobno, w UI albo w CLI.
+Plik konkursowy (`--input`) się nie zmienia.
+
+| Plik | Co zawiera |
+|---|---|
+| `teams.json` | kluby: stadiony, siła, kibice, puchary, derby, życzenia |
+| `referees.json` | sędziowie: miasto i rating |
+| `calendar.json` | daty sezonu, przerwy, puchary, święta |
+| `timeslots.json` | dni i godziny meczów w kolejce |
+
+## `teams.json`
+
+```json
+{
+  "teams": [
+    {
+      "name": "Lech Poznań",
+      "city": "Poznań",
+      "lat": 52.3976, "lon": 16.8587,
+      "stadium": "Enea Stadion",
+      "capacity": 42837,
+      "floodlights": true,
+      "evening_from": "15:40",
+      "power_rating": 70,
+      "plays_in_europe": true,
+      "europe_competition": "Liga Europy (faza ligowa)",
+      "championship_fight": true,
+      "relegation_fight": false,
+      "attendance": {"2016/17": 19631, "...": 0, "2025/26": 31066},
+      "attendance_2026_27_so_far": 28234,
+      "stadium_fill": 0.687,
+      "stadium_fill_seasons": 3,
+      "tv_viewers": 333000,
+      "timezone": "Europe/Warsaw",
+      "city_population_mln": 0.54
+    }
+  ],
+  "derbies": [["Wisła Kraków", "Cracovia"]],
+  "shared_stadiums": [["Wisła Kraków", "Wieczysta Kraków"]],
+  "wishes": [
+    {"team": "Lech Poznań", "type": "away_only", "from": "2027-03-08", "to": "2027-03-14",
+     "reason": "wymiana murawy na Enea Stadionie"}
+  ]
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `name`, `city`, `lat`, `lon` | nazwa klubu, miasto, współrzędne stadionu (do odległości i mapy) |
+| `stadium`, `capacity` | stadion i jego pojemność |
+| `floodlights` | czy stadion ma oświetlenie |
+| `evening_from` | od tej godziny w miesiącach zimowych potrzebne jest oświetlenie (zachód słońca w grudniu, inny w Szczecinie, inny w Białymstoku) |
+| `power_rating` | siła drużyny 0–100 |
+| `plays_in_europe`, `europe_competition` | czy i w jakich pucharach gra (wtedy pilnujemy odpoczynku i terminów z `calendar.json`) |
+| `championship_fight`, `relegation_fight` | czy walczy o mistrzostwo / o utrzymanie (takie mecze przesuwamy na koniec sezonu) |
+| `attendance` | średnia frekwencja w ostatnich 10 sezonach, `null` = klub nie grał wtedy w Ekstraklasie (trend: rośnie czy traci kibiców) |
+| `attendance_2026_27_so_far` | średnia frekwencja w bieżącym sezonie |
+| `stadium_fill`, `stadium_fill_seasons` | średnie zapełnienie stadionu (0–1) i z ilu sezonów je policzono |
+| `tv_viewers` | szacowana liczba widzów przed telewizorem na mecz z udziałem klubu |
+| `timezone` | strefa czasowa klubu |
+| `city_population_mln` | liczba mieszkańców miasta w mln |
+| `derbies` | pary derbowe i klasyki (mecze podwyższonego ryzyka i większej atrakcyjności) |
+| `shared_stadiums` | drużyny na jednym stadionie: nigdy obie u siebie w tej samej kolejce |
+| `wishes` | życzenia klubów w zakresie dat: `type` (np. `away_only` – tylko mecze wyjazdowe), `from`, `to`, `reason` |
+
+## `referees.json`
+
+```json
+{
+  "referees": [
+    {"id": "R01", "name": "Adam Wierzbicki", "city": "Płock", "lat": 52.546, "lon": 19.706,
+     "rating": 96, "unavailable": ["2026-10-11"]}
+  ]
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `id`, `name` | identyfikator i imię i nazwisko (sędziowie fikcyjni) |
+| `city`, `lat`, `lon` | miasto sędziego: nie sędziuje drużyn ze swojego miasta, a odległość liczymy do stadionu |
+| `rating` | ocena 0–100: najlepsi dostają najważniejsze mecze |
+| `unavailable` | dni, w których sędzia jest niedostępny |
+
+## `calendar.json`
+
+```json
+{
+  "season": {"name": "2026/27", "start": "2026-07-24", "end": "2027-05-23", "rounds": 34},
+  "midweek_allowed": false,
+  "blocked": [{"from": "2026-12-15", "to": "2027-01-28", "reason": "przerwa zimowa"}],
+  "national_team_windows": [{"from": "2026-09-21", "to": "2026-10-06", "matches": 4, "name": "okno FIFA"}],
+  "european_dates": [{"competition": "UEL", "stage": "MD1", "dates": ["2026-09-16", "2026-09-17"]}],
+  "public_holidays": [{"date": "2026-11-01", "name": "Wszystkich Świętych", "avoid": true}],
+  "local_events": [
+    {"date": "2026-12-04", "team": "Górnik Zabrze", "wish": "home", "name": "Barbórka"},
+    {"date": "2027-04-03", "wish": "showcase", "name": "100 lat ligowej piłki w Polsce"}
+  ]
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `season` | początek i koniec sezonu, liczba kolejek |
+| `midweek_allowed` | czy wolno grać kolejki w środku tygodnia |
+| `blocked` | okresy bez meczów (przerwa zimowa) |
+| `national_team_windows` | przerwy na mecze reprezentacji |
+| `european_dates` | dni meczów pucharowych: `UCL` (Liga Mistrzów), `UEL` (Liga Europy), `UECL` (Liga Konferencji), z etapem rozgrywek |
+| `public_holidays` | święta; `avoid: true` = lepiej wtedy nie grać |
+| `local_events` | lokalne okazje: `wish: "home"` – drużyna chce grać u siebie, `wish: "showcase"` – kolejka z hitami |
+
+## `timeslots.json`
+
+```json
+{
+  "slots": [
+    {"day": "fri", "time": "18:00", "value": 1},
+    {"day": "sat", "time": "17:30", "value": 3},
+    {"day": "sat", "time": "12:15", "value": 1, "reserve": true}
+  ],
+  "winter_months": [11, 12, 1, 2, 3]
+}
+```
+
+| Pole | Znaczenie |
+|---|---|
+| `day`, `time` | dzień (`fri`, `sat`, `sun`, `mon`) i godzina rozpoczęcia |
+| `value` | atrakcyjność terminu: 1 niska, 2 średnia, 3 top (najlepsze mecze trafiają do najlepszych terminów) |
+| `reserve` | slot rezerwowy, używany tylko gdy inaczej się nie da |
+| `winter_months` | miesiące, w których obowiązuje reguła oświetlenia (`evening_from` w `teams.json`) |
