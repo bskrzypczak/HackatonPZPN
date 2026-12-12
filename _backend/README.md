@@ -88,6 +88,17 @@ w każdej kolejce z zaznaczonymi przerwami. Gdy warunki się wykluczają, panel 
 (np. „Wybór telewizji: Legia – Wisla w kolejce 1”) i informuje, że usunięcie dowolnego z nich usuwa sprzeczność.
 **Eksport CSV** zapisuje terminarz (kolejka; gospodarz; gość). Inne warunki (zakazy, nakazy, grupy) wkleja się w polu JSON.
 
+### API dla planera React
+
+`app.py` udostępnia także API opisane w [`../_frontend/API.md`](../_frontend/API.md): rozgrywki, walidację
+plików PRO, asynchroniczne zadania `/api/jobs` oraz trwałe plany `/api/plans`. Zadania uruchamiają
+istniejący `solve.py` jako proces potomny; BASIC przekazuje tryb `--basic`, a anulowanie zatrzymuje ten
+proces. Plany są zapisywane domyślnie w `~/.pzpn/plans`; zmień lokalizację zmienną `PZPN_PLANS_DIR`.
+
+Aby uruchomić frontend developerski, w drugim terminalu użyj `cd ../_frontend`, ustaw
+`VITE_API_URL=http://localhost:8000` w `.env` i uruchom `npm run dev`. Bez adresu API frontend działa
+na mocku; przy skonfigurowanym adresie błędy połączenia z backendem są pokazywane w kreatorze.
+
 ## Jak to działa
 
 ```
