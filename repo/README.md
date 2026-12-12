@@ -277,7 +277,7 @@ ile się da (np. bez `referees.json` nie obsadza sędziów).
       (dla ligi krajowej nieaktywne, ważne przy rozgrywkach międzynarodowych).
 
 **Etap 4. Sędziowie**
-- [ ] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (współrzędne), rating, niedostępność.
+- [ ] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (nazwa + współrzędne), rating, niedostępność.
 - [ ] T4.2 (P1) Twarde: sędzia nie prowadzi meczu drużyny ze swojego miasta, jeden mecz na kolejkę.
 - [ ] T4.3 (P2) Najlepsi sędziowie do meczów o największej wadze (atrakcyjność + stawka, nie sam rating drużyn).
 - [ ] T4.4 (P2) Ta sama drużyna nie u tego samego sędziego częściej niż raz na N kolejek.
