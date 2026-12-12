@@ -89,3 +89,31 @@ def test_validate_pro_data_cli_reports_polish_error_and_nonzero_status(tmp_path,
     error = capsys.readouterr().err
     assert "slots[0].time" in error
     assert "GG:MM" in error
+
+
+def test_pro_cli_applies_calendar_dates_to_matches(tmp_path):
+    paths = _write_pro_data(tmp_path)
+    calendar = json.loads(paths["calendar"].read_text(encoding="utf-8"))
+    calendar["season"]["start"] = "2026-08-01"
+    calendar["season"]["end"] = "2026-08-31"
+    calendar["blocked"] = []
+    calendar["midweek_allowed"] = False
+    paths["calendar"].write_text(json.dumps(calendar), encoding="utf-8")
+
+    source = tmp_path / "input.json"
+    output = tmp_path / "output.json"
+    source.write_text(json.dumps({
+        "teams": ["A", "B", "C", "D"],
+        "legs": 1,
+    }), encoding="utf-8")
+
+    assert main([
+        "--pro",
+        "--input", str(source),
+        "--output", str(output),
+        "--calendar", str(paths["calendar"]),
+        "--time-limit", "10",
+    ]) == 0
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["status"] == "FEASIBLE"
+    assert all("date" in match for match in result["matches"])

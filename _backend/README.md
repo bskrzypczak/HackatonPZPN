@@ -21,6 +21,27 @@ python solve.py --input dane.json --output wynik.json
 Opcje: `--time-limit SEKUNDY` (budżet całego procesu; domyślnie zależy od danych) i `--verbose`
 (postęp na stderr). Jedno polecenie, dwa parametry, bez dostępu do sieci.
 
+### Etap 1 – kalendarz PRO
+
+Tryb PRO może przyjąć `calendar.json` przez `--calendar`:
+
+```bash
+python solve.py --pro --input dane.json --output wynik.json --calendar ../data/calendar.json
+```
+
+Backend przypisuje kolejki kolejno do dostępnych weekendów. Jeśli weekendów brakuje, a
+`midweek_allowed` jest ustawione na `true`, używa wtorków i środ. Zakazane okresy, okna
+reprezentacyjne i święta z `avoid: true` są pomijane. Gdy liczba terminów jest niewystarczająca,
+wynik ma status `INVALID_INPUT` i czytelną informację o liczbie brakujących kolejek.
+
+Wynik PRO dodaje do każdego mecza pole `date` oraz obiekt `calendar` z:
+
+- `round_dates` – przypisanie numerów kolejek do dat,
+- `local_event_wishes` – życzenia lokalne przypisane do najbliższej kolejki,
+- `european_dates` – terminy pucharów europejskich dla następnego etapu.
+
+Tryb BASIC nie wczytuje kalendarza i zachowuje dotychczasowy format wyniku.
+
 ### Docker (tak jak ocenia jury)
 
 ```bash
