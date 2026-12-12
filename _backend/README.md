@@ -299,9 +299,9 @@ wymaga też dat meczów, zwykle z `calendar.json`.
       (dla ligi krajowej nieaktywne, ważne przy rozgrywkach międzynarodowych).
       Pozostaje nieaktywne dla ligi krajowej; nie zdefiniowano jeszcze okien godzinowych rozgrywek międzynarodowych.
 
-Wynik PRO uzupełnia mecz o `day`, `time` i czytelne `slot` (`dzień GG:MM`); gdy dostępny jest kalendarz,
-`date` wskazuje rzeczywisty dzień wybranego slotu. Sloty rezerwowe minimalizowane są przed optymalizacją
-atrakcyjności. Limity TV konfiguruje się w `timeslots.json` (`tv_top_min_per_team`, `tv_top_max_per_team`),
+Wynik PRO uzupełnia mecz o `day`, `time`, `slot_value` i czytelne `slot` (`dzień GG:MM`); gdy dostępny
+jest kalendarz, `date` wskazuje rzeczywisty dzień wybranego slotu. Sloty rezerwowe minimalizowane są przed
+optymalizacją atrakcyjności. Limity TV konfiguruje się w `timeslots.json` (`tv_top_min_per_team`, `tv_top_max_per_team`),
 domyślnie 15–23 meczów top na drużynę. Sloty top to te z `value: 3`.
 
 **Uwagi Etapu 3:** README nie podawało wartości X/Y dla umów TV, więc przyjęto konfigurowalne domyślne
@@ -321,10 +321,42 @@ Identyfikator sędziego jest zapisywany w polu `referee`; kilometry są kryteriu
 o tej samej ocenie. Przydział jest opcjonalny: bez `--referees` wynik nie zawiera obsady.
 
 **Etap 5. Raporty i eksport**
-- [ ] T5.1 (P1) Raport sprawiedliwości na drużynę: wzór dom/wyjazd, przerwy, mecze w slotach top, kilometry.
-- [ ] T5.2 (P1) Wykres hitów na kolejkę (pokazuje równomierność).
-- [ ] T5.3 (P2) Eksport CSV i iCal (kalendarz klubu do telefonu).
-- [ ] T5.4 (P2) „Dlaczego tak?” – dla wybranego meczu lista reguł, które ustaliły jego termin.
+- [x] T5.1 (P1) Raport sprawiedliwości na drużynę: wzór dom/wyjazd, przerwy, mecze w slotach top, kilometry.
+- [x] T5.2 (P1) Wykres hitów na kolejkę (pokazuje równomierność).
+- [x] T5.3 (P2) Eksport CSV i iCal (kalendarz klubu do telefonu).
+- [x] T5.4 (P2) „Dlaczego tak?” – dla wybranego meczu lista reguł, które ustaliły jego termin.
+
+Wynik PRO z `POST /solve` oraz z CLI zawiera obiekt `reports`: `teams` (wzór `H` = u siebie,
+`A` = wyjazd, `-` = pauza; liczba przerw oznacza kolejne rundy z tą samą stroną; mecze w slotach
+o wartości co najmniej 3, wyjazdy i szacowane kilometry) oraz `hits_by_round`
+(liczba meczów z atrakcyjnością powyżej `hit_threshold` w każdej kolejce). Kilometry wyjazdów są
+szacowane jako podróż w obie strony po linii wielkiego koła ze współrzędnych stadionów; przy brakujących
+współrzędnych `travel_km` ma wartość `null`, a `travel_complete` jest `false`.
+
+Eksporty i wyjaśnienia są dostępne przez API backendu, bez zmian UI:
+
+```json
+POST /export/csv
+{"schedule":{"matches":[...]}}
+
+POST /export/ical
+{"schedule":{"matches":[...]}, "team":"Lech Poznań"}
+
+POST /explain-match
+{"schedule":{"matches":[...]}, "round":1, "home":"Lech Poznań", "away":"Legia Warszawa"}
+```
+
+CSV zwraca cały terminarz lub mecze wskazanej drużyny (`team`). iCal wymaga drużyny i dat z kalendarza
+PRO; godziny są zapisane jako lokalny czas bez strefy, aby kalendarz telefonu zastosował lokalną strefę
+użytkownika. Do wyjaśnienia można dołączyć pola `constraints`, `teams_data`, `calendar_data` i
+`timeslots_data`, aby podać warunki wejściowe użyte przy układaniu terminarza. Wyjaśnienie zwraca dane
+meczu, znane reguły i cele dotyczące terminu oraz ograniczenie
+interpretacji: to lista reguł mających zastosowanie, nie dowód, że jedna z nich samodzielnie wymusiła
+wybór. Odpowiedź raportów zawiera dane gotowe do narysowania wykresu hitów na kolejkę.
+
+**Uwagi Etapu 5:** opis nie rozstrzygał, czy kilometry mają oznaczać podróże klubów czy sędziów; raport
+pokazuje szacowaną podróż klubu na mecze wyjazdowe. Solver nie zapisuje śladu przyczynowego wyboru slotu,
+więc „Dlaczego tak?” opisuje zastosowane reguły i cele, bez przypisywania im nieudowodnionej przyczynowości.
 
 **Etap 6. UI**
 - [ ] T6.1 (P1) Przełącznik BASIC/PRO.

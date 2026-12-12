@@ -20,6 +20,7 @@ from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
 from .calendar import build_calendar_plan
 from .referees import RefereeAssignmentError, RefereeAssignmentTimeout, assign_referees
+from .reports import build_reports
 from .timeslots import DEFAULT_TIMESLOTS, TimeslotAssignmentError, assign_match_slots
 
 
@@ -267,6 +268,12 @@ def run(
             result = {"status": "UNKNOWN", "reason": str(error)}
         except (TimeslotAssignmentError, RefereeAssignmentError) as error:
             result = {"status": "INVALID_INPUT", "reason": str(error)}
+    if result.get("status") == "FEASIBLE":
+        result["reports"] = build_reports(
+            result,
+            teams_data,
+            timeslots_data if timeslots_data is not None else DEFAULT_TIMESLOTS,
+        )
     write_json_atomic(out_path, result)
 
 
