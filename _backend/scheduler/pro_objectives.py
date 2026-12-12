@@ -165,7 +165,9 @@ def add_schedule_objective(model, prepared: dict, break_limit: int | None = None
         objective += int(config["wish_weight"]) * model.full_home(team, wish["round"] - 1)
 
     for round_number in inst.showcase_rounds:
-        objective += int(config["showcase_weight"]) * round_hits[round_number - 1]
+        first_leg_round = round_number - inst.L if round_number > inst.L else round_number
+        if 1 <= first_leg_round <= inst.L:
+            objective += int(config["showcase_weight"]) * round_hits[first_leg_round - 1]
 
     model.m.Maximize(objective)
     model.obj_kind = "pro"

@@ -151,10 +151,14 @@ Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mo
 
 | Pole | Znaczenie |
 |---|---|
-| `day`, `time` | dzień (`fri`, `sat`, `sun`, `mon`) i godzina rozpoczęcia |
+| `day`, `time` | dzień (`tue`, `wed`, `fri`, `sat`, `sun`, `mon`) i godzina rozpoczęcia |
 | `value` | atrakcyjność terminu: 1 niska, 2 średnia, 3 top (najlepsze mecze trafiają do najlepszych terminów) |
 | `reserve` | slot rezerwowy, używany tylko gdy inaczej się nie da |
 | `winter_months` | miesiące, w których obowiązuje reguła oświetlenia (`evening_from` w `teams.json`) |
+| `tv_top_min_per_team`, `tv_top_max_per_team` | minimalna i maksymalna liczba meczów drużyny w slotach top (`value: 3`); domyślnie 15 i 23 |
+
+Sloty mogą też używać dni `tue` i `wed` dla kolejek środowych/wtorkowych. Jeśli nie podano `timeslots.json`,
+tryb PRO korzysta z domyślnego zestawu Ekstraklasy (w tym limitów TV 15–23).
 
 ## Walidacja plików
 
@@ -168,9 +172,8 @@ python solve.py --validate-data --teams ../data/teams.json --referees ../data/re
 
 Kod wyjścia `0` oznacza poprawne pliki, a `2` błędy wskazane po polsku na stderr. Te flagi można też
 dodać do zwykłego polecenia z `--input` i `--output`; pliki zostaną sprawdzone przed solverem. W trybie
-`--pro` pliki `teams.json` i `calendar.json` wpływają na cele miękkie, życzenia i daty terminarza.
-`referees.json` i `timeslots.json` są obecnie walidowane, ale nie są jeszcze używane do przydziału
-sędziów ani godzin.
+`--pro` pliki `teams.json`, `calendar.json` i `timeslots.json` wpływają na cele, daty i przydział godzin.
+`referees.json` jest walidowany, ale nie jest jeszcze używany do przydziału sędziów.
 
 Panel operatora może korzystać z `POST /validate-data`, wysyłając wybrane dokumenty jako tekst JSON:
 

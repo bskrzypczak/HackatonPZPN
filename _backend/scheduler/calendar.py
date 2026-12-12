@@ -26,6 +26,21 @@ def _date_in_ranges(candidate: date, ranges: list[dict]) -> bool:
     return False
 
 
+def _one_date_per_week(candidates: list[date], priority: tuple[int, ...]) -> list[date]:
+    by_week: dict[date, list[date]] = {}
+    for candidate in candidates:
+        week_start = candidate - timedelta(days=candidate.weekday())
+        by_week.setdefault(week_start, []).append(candidate)
+    preferred_weekdays = {weekday: index for index, weekday in enumerate(priority)}
+    return [
+        min(
+            by_week[week_start],
+            key=lambda candidate: preferred_weekdays[candidate.weekday()],
+        )
+        for week_start in sorted(by_week)
+    ]
+
+
 def available_weekend_dates(calendar: dict) -> list[date]:
     season = calendar["season"]
     start = _parse_date(season["start"])
@@ -50,7 +65,7 @@ def available_weekend_dates(calendar: dict) -> list[date]:
             ):
                 candidates.append(candidate)
         candidate += timedelta(days=1)
-    return candidates
+    return _one_date_per_week(candidates, (4, 5, 6))
 
 
 def available_midweek_dates(calendar: dict) -> list[date]:
@@ -78,7 +93,7 @@ def available_midweek_dates(calendar: dict) -> list[date]:
             ):
                 candidates.append(candidate)
         candidate += timedelta(days=1)
-    return candidates
+    return _one_date_per_week(candidates, (1, 2))
 
 
 def assign_round_dates(calendar: dict, round_count: int) -> list[date]:
@@ -88,7 +103,6 @@ def assign_round_dates(calendar: dict, round_count: int) -> list[date]:
 
     terms = weekends + available_midweek_dates(calendar)
     terms.sort()
-    terms = list(dict.fromkeys(terms))
     terms = list(dict.fromkeys(terms))
     if len(terms) >= round_count:
         return terms[:round_count]

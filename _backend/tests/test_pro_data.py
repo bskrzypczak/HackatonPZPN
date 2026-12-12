@@ -34,8 +34,8 @@ def test_referee_and_calendar_validation_reject_invalid_dates():
 def test_timeslot_validation_rejects_duplicate_and_unknown_day():
     errors = validate_pro_data("timeslots", {
         "slots": [
-            {"day": "tue", "time": "17:30", "value": 3},
-            {"day": "tue", "time": "17:30", "value": 2},
+            {"day": "thu", "time": "17:30", "value": 3},
+            {"day": "thu", "time": "17:30", "value": 2},
         ],
         "winter_months": [[]],
     })
@@ -43,6 +43,16 @@ def test_timeslot_validation_rejects_duplicate_and_unknown_day():
     assert any("day musi być jednym z" in error for error in errors)
     assert any("powtarza slot" in error for error in errors)
     assert any("winter_months[0]" in error for error in errors)
+
+
+def test_timeslot_validation_rejects_inverted_tv_fairness_bounds():
+    errors = validate_pro_data("timeslots", {
+        "slots": [{"day": "sat", "time": "17:30", "value": 3}],
+        "tv_top_min_per_team": 10,
+        "tv_top_max_per_team": 5,
+    })
+
+    assert any("nie może być większe" in error for error in errors)
 
 
 def test_team_validation_checks_attractiveness_objective_configuration():
