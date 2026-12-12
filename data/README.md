@@ -129,3 +129,31 @@ Plik konkursowy (`--input`) się nie zmienia.
 | `value` | atrakcyjność terminu: 1 niska, 2 średnia, 3 top (najlepsze mecze trafiają do najlepszych terminów) |
 | `reserve` | slot rezerwowy, używany tylko gdy inaczej się nie da |
 | `winter_months` | miesiące, w których obowiązuje reguła oświetlenia (`evening_from` w `teams.json`) |
+
+## Walidacja plików
+
+Pliki są opcjonalne i nie wymagają pola `schema_version`. Z katalogu `_backend` można zwalidować dowolny
+podzbiór przed uruchomieniem solvera:
+
+```bash
+python solve.py --validate-data --teams ../data/teams.json --referees ../data/referees.json \
+  --calendar ../data/calendar.json --timeslots ../data/timeslots.json
+```
+
+Kod wyjścia `0` oznacza poprawne pliki, a `2` błędy wskazane po polsku na stderr. Te flagi można też
+dodać do zwykłego polecenia z `--input` i `--output`; pliki zostaną sprawdzone przed solverem, ale na
+tym etapie jeszcze nie zmieniają układanego terminarza.
+
+Panel operatora może korzystać z `POST /validate-data`, wysyłając wybrane dokumenty jako tekst JSON:
+
+```json
+{
+  "files": {
+    "teams": "{\"teams\":[{\"name\":\"Lech\",\"city\":\"Poznań\",\"lat\":52.4,\"lon\":16.9,\"stadium\":\"Enea Stadion\",\"capacity\":42837,\"floodlights\":true}]}",
+    "timeslots": "{\"slots\":[{\"day\":\"sat\",\"time\":\"17:30\",\"value\":3}]}"
+  }
+}
+```
+
+Odpowiedź zawiera `status` (`VALID` albo `INVALID_INPUT`), listę poprawnie sprawdzonych typów w `validated`
+i błędy po polsku w obiekcie `errors`, pogrupowane według typu pliku.

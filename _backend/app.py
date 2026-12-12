@@ -14,10 +14,12 @@ from pathlib import Path
 
 from scheduler import clock as _clock
 from scheduler.cli import run
+from scheduler.pro_data import validate_pro_data
 
 PORT = 8000
 LOCK = threading.Lock()  # one calculation at a time (CP-SAT uses both cores)
 PAGE = (Path(__file__).parent / "app_page.html").read_text(encoding="utf-8")
+PRO_DATA_TYPES = {"teams", "referees", "calendar", "timeslots"}
 
 
 def describe_conditions(raw: dict) -> dict:
@@ -71,6 +73,41 @@ def solve_request(raw: dict) -> dict:
     return res
 
 
+def validate_data_request(request) -> dict:
+    if not isinstance(request, dict) or not isinstance(request.get("files"), dict):
+        return {"status": "INVALID_INPUT", "errors": {"_global": ["Żądanie musi zawierać obiekt files."]}}
+
+    files = request["files"]
+    if not files:
+        return {"status": "INVALID_INPUT", "errors": {"_global": ["Wybierz lub wypełnij co najmniej jeden plik PRO."]}}
+
+    errors = {}
+    validated = []
+    for kind, content in files.items():
+        if kind not in PRO_DATA_TYPES:
+            errors[kind] = ["Nieznany typ pliku PRO."]
+            continue
+        if not isinstance(content, str):
+            errors[kind] = ["Zawartość pliku musi być tekstem JSON."]
+            continue
+        try:
+            value = json.loads(content)
+        except json.JSONDecodeError as e:
+            errors[kind] = [f"Niepoprawny JSON w wierszu {e.lineno}, kolumnie {e.colno}."]
+            continue
+        file_errors = validate_pro_data(kind, value)
+        if file_errors:
+            errors[kind] = file_errors
+        else:
+            validated.append(kind)
+
+    return {
+        "status": "INVALID_INPUT" if errors else "VALID",
+        "validated": validated,
+        "errors": errors,
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body: bytes, ctype="application/json; charset=utf-8"):
         self.send_response(code)
@@ -86,6 +123,15 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b'{"error":"not found"}')
 
     def do_POST(self):
+        if self.path == "/validate-data":
+            try:
+                request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                message = f"Niepoprawny JSON żądania: {e}"
+                body = json.dumps({"status": "INVALID_INPUT", "errors": {"_global": [message]}}, ensure_ascii=False).encode("utf-8")
+                return self._send(400, body)
+            body = json.dumps(validate_data_request(request), ensure_ascii=False).encode("utf-8")
+            return self._send(200, body)
         if self.path != "/solve":
             return self._send(404, b'{"error":"not found"}')
         try:

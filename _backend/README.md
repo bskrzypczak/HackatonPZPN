@@ -178,70 +178,36 @@ Priorytet: **P1** – rdzeń prezentacji, **P2** – mocne uzupełnienie, **P3**
 **Etap 0. Szkielet trybu PRO i dane**
 - [x] T0.1 (P1) Flaga `--basic` w CLI, `ENTRYPOINT` w Dockerfile z `--basic`, przełącznik BASIC/PRO w UI.
 - [x] T0.2 (P1) Test regresji: BASIC daje te same wyniki co dziś na 45 testach jawnych.
-- [ ] T0.3 (P1) Ustalenie formatu danych: osobne pliki JSON (opis niżej), każdy z polem `schema_version`,
-      walidacja z czytelnymi błędami po polsku. W CLI: `--teams`, `--referees`, `--calendar`, `--timeslots`
-      obok `--input`; w UI każdy plik można wgrać albo wypełnić w formularzu.
-- [ ] T0.4 (P1) Dane Ekstraklasy – drużyny (`teams.json`): 18 klubów, miasta ze współrzędnymi, stadion,
+- [x] T0.3 (P1) Format danych: osobne pliki JSON opisane w [`data/README.md`](../data/README.md), bez
+      `schema_version`; walidacja z czytelnymi błędami po polsku i opcje CLI `--teams`, `--referees`,
+      `--calendar`, `--timeslots` są zaimplementowane; UI należy do osobnego zakresu w `frontend/`.
+- [x] T0.4 (P1) Dane Ekstraklasy – drużyny (`teams.json`): 18 klubów, miasta ze współrzędnymi, stadion,
       pojemność, frekwencje z ostatnich 10 sezonów, oglądalność TV, puchary europejskie, oświetlenie.
       Każda liczba ze źródłem (pole `source`) albo oznaczona jako szacunek.
-- [ ] T0.5 (P1) Dane – sędziowie (`referees.json`): lista sędziów Ekstraklasy (identyfikator, miasto, rating).
-- [ ] T0.6 (P1) Dane – kalendarz (`calendar.json`): sezon, przerwa zimowa, okna FIFA, tygodnie pucharów
+- [x] T0.5 (P1) Dane – sędziowie (`referees.json`): lista sędziów Ekstraklasy (identyfikator, miasto, rating).
+- [x] T0.6 (P1) Dane – kalendarz (`calendar.json`): sezon, przerwa zimowa, okna FIFA, tygodnie pucharów
       europejskich, święta państwowe, święta lokalne.
-- [ ] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
+- [x] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
       do wyboru w UI jako gotowy zestaw albo do wgrania własny.
 - [x] T0.8 (P1) PRO zawsze liczy pełny sezon (dwie rundy, lustro).
 
-**Format danych PRO (szkic do ustalenia razem)**
+**Format danych PRO**
 
 Plik konkursowy (`--input`) zostaje bez zmian. Dodatkowe pliki są opcjonalne: bez nich PRO liczy tyle,
-ile się da (np. bez `referees.json` nie obsadza sędziów).
+ile się da (np. bez `referees.json` nie obsadza sędziów). Format czterech plików (`teams.json`,
+`referees.json`, `calendar.json`, `timeslots.json`) opisuje [`data/README.md`](../data/README.md).
+Nie używamy pola `schema_version` ani mechanizmu wersjonowania schematu.
 
-`teams.json`
-```json
-{"schema_version": "pro-1",
- "teams": [{"name": "Lech", "city": "Poznań", "lat": 52.40, "lon": 16.92,
-            "stadium": "Enea Stadion", "capacity": 42837, "floodlights": true,
-            "power_rating": 82, "plays_in_europe": true,
-            "championship_fight": true, "relegation_fight": false,
-            "attendance": {"2016/17": 15000, "...": 0, "2025/26": 25000},
-            "tv_viewers": 450000, "timezone": "Europe/Warsaw",
-            "source": "…"}],
- "derbies": [["Lech", "Warta"]],
- "shared_stadiums": [],
- "wishes": [{"team": "Lech", "type": "away_only", "from": "2027-03-01", "to": "2027-03-31",
-             "reason": "przebudowa murawy"}]}
+Pliki można sprawdzić bez uruchamiania solvera:
+
+```bash
+python solve.py --validate-data --teams ../data/teams.json --referees ../data/referees.json \
+  --calendar ../data/calendar.json --timeslots ../data/timeslots.json
 ```
 
-`referees.json`
-```json
-{"schema_version": "pro-1",
- "referees": [{"id": "R01", "city": "Płock", "lat": 52.55, "lon": 19.70, "rating": 95,
-               "unavailable": ["2026-10-10"]}]}
-```
-
-`calendar.json`
-```json
-{"schema_version": "pro-1",
- "season": {"start": "2026-07-17", "end": "2027-05-23"},
- "blocked": [{"from": "2026-12-14", "to": "2027-01-30", "reason": "przerwa zimowa"}],
- "national_team_windows": [{"from": "2026-09-07", "to": "2026-09-15"}],
- "european_weeks": [{"from": "2026-09-15", "to": "2026-09-18", "days": ["tue", "wed", "thu"]}],
- "midweek_allowed": true,
- "local_events": [{"date": "2026-08-01", "city": "Warszawa", "wish": "home", "name": "Rocznica Powstania"},
-                  {"date": "2026-12-04", "team": "Górnik", "wish": "home", "name": "Barbórka"}]}
-```
-
-`timeslots.json`
-```json
-{"schema_version": "pro-1",
- "slots": [{"day": "fri", "time": "18:00", "value": 1}, {"day": "fri", "time": "20:30", "value": 2},
-           {"day": "sat", "time": "14:45", "value": 2}, {"day": "sat", "time": "17:30", "value": 3},
-           {"day": "sat", "time": "20:15", "value": 3}, {"day": "sun", "time": "12:15", "value": 1},
-           {"day": "sun", "time": "14:45", "value": 2}, {"day": "sun", "time": "17:30", "value": 3},
-           {"day": "mon", "time": "19:00", "value": 1}],
- "winter_months": [11, 12, 2, 3], "evening_from": "17:00"}
-```
-(godziny w szkicu są przykładowe – prawdziwy układ Ekstraklasy wpiszemy przy zbieraniu danych)
+Wynik walidacji to kod `0` i potwierdzenie na stdout albo kod `2` i czytelne błędy po polsku na stderr.
+Można podać dowolny podzbiór plików. Podanie ich wraz z `--input` i `--output` waliduje je przed
+uruchomieniem solvera; same dane PRO nie zmieniają jeszcze wygenerowanego terminarza.
 
 **Etap 1. Kalendarz (kolejki -> daty)**
 - [ ] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.

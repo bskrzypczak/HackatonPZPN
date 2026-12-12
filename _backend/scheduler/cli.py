@@ -95,14 +95,61 @@ def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="PZPN 2026 league scheduler")
-    ap.add_argument("--input", required=True)
-    ap.add_argument("--output", required=True)
+    ap.add_argument("--input")
+    ap.add_argument("--output")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--basic", action="store_true", help="tryb konkursowy BASIC (domyslny)")
     mode.add_argument("--pro", action="store_true", help="tryb PRO: pelny sezon, dwie rundy z lustrem")
     ap.add_argument("--time-limit", type=float, help="seconds for the whole process (default depends on the data)")
     ap.add_argument("--verbose", action="store_true", help="progress to stderr")
+    ap.add_argument("--teams", help="plik JSON z danymi drużyn PRO")
+    ap.add_argument("--referees", help="plik JSON z danymi sędziów PRO")
+    ap.add_argument("--calendar", help="plik JSON z kalendarzem PRO")
+    ap.add_argument("--timeslots", help="plik JSON ze slotami PRO")
+    ap.add_argument("--validate-data", action="store_true", help="sprawdź podane pliki PRO i zakończ bez układania terminarza")
     a = ap.parse_args(argv)
+
+    from .pro_data import validate_pro_data
+
+    data_paths = {
+        "teams": a.teams,
+        "referees": a.referees,
+        "calendar": a.calendar,
+        "timeslots": a.timeslots,
+    }
+    selected = [(kind, path) for kind, path in data_paths.items() if path]
+    if a.validate_data and (a.input or a.output):
+        ap.error("--validate-data nie łączy się z --input ani --output")
+    if a.validate_data and not selected:
+        ap.error("--validate-data wymaga co najmniej jednego pliku: --teams, --referees, --calendar lub --timeslots")
+    if bool(a.input) != bool(a.output):
+        ap.error("--input i --output muszą być podane razem")
+    if not a.validate_data and not a.input:
+        ap.error("podaj --input i --output do układania terminarza albo --validate-data z plikami PRO")
+
+    validation_errors = []
+    for kind, path in selected:
+        try:
+            with open(path, encoding="utf-8") as f:
+                value = json.load(f)
+        except OSError as e:
+            validation_errors.append(f"--{kind} ({path}): nie można odczytać pliku: {e.strerror or e}")
+            continue
+        except UnicodeDecodeError:
+            validation_errors.append(f"--{kind} ({path}): plik nie jest poprawnym tekstem UTF-8.")
+            continue
+        except json.JSONDecodeError as e:
+            validation_errors.append(f"--{kind} ({path}): niepoprawny JSON w wierszu {e.lineno}, kolumnie {e.colno}.")
+            continue
+        validation_errors.extend(f"--{kind} ({path}): {message}" for message in validate_pro_data(kind, value))
+    if validation_errors:
+        for message in validation_errors:
+            print(message, file=sys.stderr)
+        return 2
+    if a.validate_data:
+        print("Poprawne pliki PRO: " + ", ".join(f"--{kind}" for kind, _ in selected))
+        return 0
+
     with open(a.input, encoding="utf-8") as f:
         raw = json.load(f)
     if os.path.exists(a.output):
