@@ -1,0 +1,463 @@
+{
+  "season": {
+    "name": "2026/27",
+    "start": "2026-07-24",
+    "end": "2027-05-23",
+    "rounds": 34
+  },
+  "midweek_allowed": false,
+  "blocked": [
+    {
+      "from": "2026-12-15",
+      "to": "2027-01-28",
+      "reason": "przerwa zimowa (święta i Nowy Rok)"
+    }
+  ],
+  "national_team_windows": [
+    {
+      "from": "2026-09-21",
+      "to": "2026-10-06",
+      "matches": 4,
+      "name": "okno FIFA wrzesień–październik"
+    },
+    {
+      "from": "2026-11-09",
+      "to": "2026-11-17",
+      "matches": 2,
+      "name": "okno FIFA listopad"
+    },
+    {
+      "from": "2027-03-22",
+      "to": "2027-03-30",
+      "matches": 2,
+      "name": "okno FIFA marzec"
+    }
+  ],
+  "european_dates": [
+    {
+      "competition": "UCL",
+      "stage": "Q2",
+      "dates": [
+        "2026-07-21",
+        "2026-07-22",
+        "2026-07-28",
+        "2026-07-29"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "Q3",
+      "dates": [
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-11"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "PO",
+      "dates": [
+        "2026-08-18",
+        "2026-08-19",
+        "2026-08-25",
+        "2026-08-26"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD1",
+      "dates": [
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD2",
+      "dates": [
+        "2026-10-13",
+        "2026-10-14"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD3",
+      "dates": [
+        "2026-10-20",
+        "2026-10-21"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD4",
+      "dates": [
+        "2026-11-03",
+        "2026-11-04"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD5",
+      "dates": [
+        "2026-11-24",
+        "2026-11-25"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD6",
+      "dates": [
+        "2026-12-08",
+        "2026-12-09"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD7",
+      "dates": [
+        "2027-01-19",
+        "2027-01-20"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "MD8",
+      "dates": [
+        "2027-01-27"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "KO-PO",
+      "dates": [
+        "2027-02-16",
+        "2027-02-17",
+        "2027-02-23",
+        "2027-02-24"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "R16",
+      "dates": [
+        "2027-03-09",
+        "2027-03-10",
+        "2027-03-16",
+        "2027-03-17"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "QF",
+      "dates": [
+        "2027-04-06",
+        "2027-04-07",
+        "2027-04-13",
+        "2027-04-14"
+      ]
+    },
+    {
+      "competition": "UCL",
+      "stage": "SF",
+      "dates": [
+        "2027-04-27",
+        "2027-04-28",
+        "2027-05-04",
+        "2027-05-05"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "Q2",
+      "dates": [
+        "2026-07-23",
+        "2026-07-30"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "Q3",
+      "dates": [
+        "2026-08-06",
+        "2026-08-13"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "PO",
+      "dates": [
+        "2026-08-20",
+        "2026-08-27"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD1",
+      "dates": [
+        "2026-09-16",
+        "2026-09-17"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD2",
+      "dates": [
+        "2026-10-15"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD3",
+      "dates": [
+        "2026-10-22"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD4",
+      "dates": [
+        "2026-11-05"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD5",
+      "dates": [
+        "2026-11-26"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD6",
+      "dates": [
+        "2026-12-10"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD7",
+      "dates": [
+        "2027-01-21"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "MD8",
+      "dates": [
+        "2027-01-28"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "KO-PO",
+      "dates": [
+        "2027-02-18",
+        "2027-02-25"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "R16",
+      "dates": [
+        "2027-03-11",
+        "2027-03-18"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "QF",
+      "dates": [
+        "2027-04-08",
+        "2027-04-15"
+      ]
+    },
+    {
+      "competition": "UEL",
+      "stage": "SF",
+      "dates": [
+        "2027-04-29",
+        "2027-05-06"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "Q2",
+      "dates": [
+        "2026-07-23",
+        "2026-07-30"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "Q3",
+      "dates": [
+        "2026-08-06",
+        "2026-08-13"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "PO",
+      "dates": [
+        "2026-08-20",
+        "2026-08-27"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD1",
+      "dates": [
+        "2026-10-15"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD2",
+      "dates": [
+        "2026-10-22"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD3",
+      "dates": [
+        "2026-11-05"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD4",
+      "dates": [
+        "2026-11-26"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD5",
+      "dates": [
+        "2026-12-10"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "MD6",
+      "dates": [
+        "2026-12-17"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "KO-PO",
+      "dates": [
+        "2027-02-18",
+        "2027-02-25"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "R16",
+      "dates": [
+        "2027-03-11",
+        "2027-03-18"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "QF",
+      "dates": [
+        "2027-04-08",
+        "2027-04-15"
+      ]
+    },
+    {
+      "competition": "UECL",
+      "stage": "SF",
+      "dates": [
+        "2027-04-29",
+        "2027-05-06"
+      ]
+    }
+  ],
+  "public_holidays": [
+    {
+      "date": "2026-08-15",
+      "name": "Wniebowzięcie NMP / Święto Wojska Polskiego",
+      "avoid": false
+    },
+    {
+      "date": "2026-11-01",
+      "name": "Wszystkich Świętych",
+      "avoid": true
+    },
+    {
+      "date": "2026-11-11",
+      "name": "Narodowe Święto Niepodległości",
+      "avoid": false
+    },
+    {
+      "date": "2027-03-28",
+      "name": "Wielkanoc",
+      "avoid": true
+    },
+    {
+      "date": "2027-03-29",
+      "name": "Poniedziałek Wielkanocny",
+      "avoid": true
+    },
+    {
+      "date": "2027-05-01",
+      "name": "Święto Pracy",
+      "avoid": false
+    },
+    {
+      "date": "2027-05-03",
+      "name": "Święto Konstytucji 3 Maja",
+      "avoid": false
+    },
+    {
+      "date": "2027-05-16",
+      "name": "Zielone Świątki",
+      "avoid": false
+    }
+  ],
+  "local_events": [
+    {
+      "date": "2026-08-01",
+      "city": "Warszawa",
+      "team": "Legia Warszawa",
+      "wish": "home",
+      "name": "82. rocznica wybuchu Powstania Warszawskiego"
+    },
+    {
+      "date": "2026-12-04",
+      "team": "Górnik Zabrze",
+      "wish": "home",
+      "name": "Barbórka"
+    },
+    {
+      "date": "2026-12-04",
+      "team": "GKS Katowice",
+      "wish": "home",
+      "name": "Barbórka"
+    },
+    {
+      "date": "2026-12-04",
+      "team": "Zagłębie Lubin",
+      "wish": "home",
+      "name": "Barbórka (KGHM)"
+    },
+    {
+      "date": "2027-03-19",
+      "team": "Lech Poznań",
+      "wish": "home",
+      "name": "105. rocznica założenia klubu"
+    },
+    {
+      "date": "2027-04-03",
+      "wish": "showcase",
+      "name": "100 lat ligowej piłki w Polsce (rocznica pierwszej kolejki)",
+      "effect": "kolejka jubileuszowa: jak najwięcej hitów w tym terminie"
+    }
+  ]
+}
