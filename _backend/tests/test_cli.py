@@ -1,6 +1,6 @@
 import json
 
-from scheduler.cli import main
+from scheduler.cli import main, run
 
 
 def _write_pro_data(tmp_path):
@@ -99,7 +99,7 @@ def test_pro_cli_applies_calendar_dates_to_matches(tmp_path):
     paths = _write_pro_data(tmp_path)
     calendar = json.loads(paths["calendar"].read_text(encoding="utf-8"))
     calendar["season"]["start"] = "2026-08-01"
-    calendar["season"]["end"] = "2026-08-31"
+    calendar["season"]["end"] = "2026-09-07"
     calendar["blocked"] = []
     calendar["midweek_allowed"] = False
     paths["calendar"].write_text(json.dumps(calendar), encoding="utf-8")
@@ -121,3 +121,24 @@ def test_pro_cli_applies_calendar_dates_to_matches(tmp_path):
     result = json.loads(output.read_text(encoding="utf-8"))
     assert result["status"] == "FEASIBLE"
     assert all("date" in match for match in result["matches"])
+
+
+def test_pro_run_reports_insufficient_slots(tmp_path):
+    output = tmp_path / "shortage.json"
+    run(
+        {"teams": ["A", "B", "C", "D"]},
+        str(output),
+        budget=5,
+        mode="pro",
+        timeslots_data={
+            "slots": [{"day": "sat", "time": "17:30", "value": 3}],
+            "winter_months": [],
+            "tv_top_min_per_team": 0,
+            "tv_top_max_per_team": 6,
+        },
+    )
+
+    result = json.loads(output.read_text(encoding="utf-8"))
+    assert result["status"] == "INVALID_INPUT"
+    assert "Za mało slotów" in result["reason"]
+    assert "kolejka" in result["reason"]

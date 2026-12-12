@@ -251,16 +251,16 @@ python solve.py --validate-data --teams ../data/teams.json --referees ../data/re
 
 Wynik walidacji to kod `0` i potwierdzenie na stdout albo kod `2` i czytelne błędy po polsku na stderr.
 Można podać dowolny podzbiór plików. Podanie ich wraz z `--input` i `--output` waliduje je przed
-uruchomieniem solvera. W `--pro` `teams.json` zasila oceny, cele i życzenia Etapu 2, a `calendar.json`
-daty kolejek; `referees.json` i `timeslots.json` są na razie walidowane, ale nie wpływają na terminarz.
+uruchomieniem solvera. W `--pro` `teams.json` zasila oceny, cele i życzenia Etapu 2, `calendar.json`
+daty kolejek, a `timeslots.json` przydział godzin. `referees.json` jest na razie tylko walidowany.
 
 **Etap 1. Kalendarz (kolejki -> daty)**
-- [ ] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.
-- [ ] T1.2 (P1) Przypisanie kolejek do weekendów po kolei. Gdy weekendów brakuje: kolejki w tygodniu
+- [x] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.
+- [x] T1.2 (P1) Przypisanie kolejek do weekendów po kolei. Gdy weekendów brakuje: kolejki w tygodniu
       (wtorek/środa), a gdy i to nie wystarcza – czytelny komunikat, ile terminów brakuje.
-- [ ] T1.3 (P2) Tygodnie europejskich pucharów (wt/śr Liga Mistrzów, czw Liga Europy/Konferencji) jako dane
+- [x] T1.3 (P2) Tygodnie europejskich pucharów (wt/śr Liga Mistrzów, czw Liga Europy/Konferencji) jako dane
       do odpoczynku drużyn w etapie 3.
-- [ ] T1.4 (P2) Święta lokalne: data + miasto/drużyna -> miękkie życzenie „u siebie” w kolejce najbliższej dacie
+- [x] T1.4 (P2) Święta lokalne: data + miasto/drużyna -> miękkie życzenie „u siebie” w kolejce najbliższej dacie
       (np. 1 sierpnia Warszawa, 4 grudnia Barbórka – Górnik Zabrze).
 
 **Etap 2. Pary i gospodarze – nowe cele miękkie**
@@ -282,19 +282,29 @@ daty kolejek; `referees.json` i `timeslots.json` są na razie walidowane, ale ni
       Solver najpierw minimalizuje przerwy, a potem dopuszcza domyślnie najwyżej 1 dodatkową przerwę dla celów PRO.
 
 **Etap 3. Godziny (mecze -> sloty)**
-- [ ] T3.1 (P1) Wczytanie `timeslots.json` (domyślnie zestaw Ekstraklasy). Liczba slotów musi wystarczyć na
+- [x] T3.1 (P1) Wczytanie `timeslots.json` (domyślnie zestaw Ekstraklasy). Liczba slotów musi wystarczyć na
       mecze kolejki, inaczej czytelny komunikat.
-- [ ] T3.2 (P1) Model przydziału na cały sezon: maksymalizuj suma(atrakcyjność meczu × wartość slotu),
+- [x] T3.2 (P1) Model przydziału na cały sezon: maksymalizuj suma(atrakcyjność meczu × wartość slotu),
       jeden mecz na slot.
-- [ ] T3.3 (P1) Sprawiedliwość TV: każda drużyna ma co najmniej X i najwyżej Y meczów w slotach top w sezonie
+- [x] T3.3 (P1) Sprawiedliwość TV: każda drużyna ma co najmniej X i najwyżej Y meczów w slotach top w sezonie
       (realny zapis w umowach telewizyjnych).
-- [ ] T3.4 (P2) Europejskie puchary: drużyna grająca w pucharach nie gra w pt/pn, z odpoczynkiem co najmniej
+- [x] T3.4 (P2) Europejskie puchary: drużyna grająca w pucharach nie gra w pt/pn, z odpoczynkiem co najmniej
       2 dni po meczu czwartkowym i przed meczem we wtorek/środę.
-- [ ] T3.5 (P2) Oświetlenie: drużyna bez oświetlenia nie gra wieczorem u siebie w miesiącach zimowych.
-- [ ] T3.6 (P2) Bezpieczeństwo: dwa mecze podwyższonego ryzyka w tym samym mieście nie tego samego dnia
+- [x] T3.5 (P2) Oświetlenie: drużyna bez oświetlenia nie gra wieczorem u siebie w miesiącach zimowych.
+- [x] T3.6 (P2) Bezpieczeństwo: dwa mecze podwyższonego ryzyka w tym samym mieście nie tego samego dnia
       (obciążenie policji).
-- [ ] T3.7 (P3) Strefy czasowe drużyn: godzina meczu w akceptowanym oknie lokalnym obu drużyn
+- [x] T3.7 (P3) Strefy czasowe drużyn: godzina meczu w akceptowanym oknie lokalnym obu drużyn
       (dla ligi krajowej nieaktywne, ważne przy rozgrywkach międzynarodowych).
+      Pozostaje nieaktywne dla ligi krajowej; nie zdefiniowano jeszcze okien godzinowych rozgrywek międzynarodowych.
+
+Wynik PRO uzupełnia mecz o `day`, `time` i czytelne `slot` (`dzień GG:MM`); gdy dostępny jest kalendarz,
+`date` wskazuje rzeczywisty dzień wybranego slotu. Sloty rezerwowe minimalizowane są przed optymalizacją
+atrakcyjności. Limity TV konfiguruje się w `timeslots.json` (`tv_top_min_per_team`, `tv_top_max_per_team`),
+domyślnie 15–23 meczów top na drużynę. Sloty top to te z `value: 3`.
+
+**Uwagi Etapu 3:** README nie podawało wartości X/Y dla umów TV, więc przyjęto konfigurowalne domyślne
+15–23; dla lig krótszych od pełnego sezonu granice są ograniczane do liczby meczów drużyny. T3.7 pozostaje
+nieaktywne zgodnie z zakresem ligi krajowej.
 
 **Etap 4. Sędziowie**
 - [ ] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (nazwa + współrzędne), rating, niedostępność.

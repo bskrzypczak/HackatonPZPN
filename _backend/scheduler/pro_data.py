@@ -6,7 +6,7 @@ import re
 from datetime import date
 
 
-_DAYS = {"fri", "sat", "sun", "mon"}
+_DAYS = {"tue", "wed", "fri", "sat", "sun", "mon"}
 _TIME = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -275,6 +275,16 @@ def _timeslot_data(data: dict, errors: list[str]) -> None:
     valid_months = [month for month in months if isinstance(month, int) and not isinstance(month, bool)]
     if len(set(valid_months)) != len(valid_months):
         errors.append("winter_months nie może zawierać powtórzonych miesięcy.")
+    for field in ("tv_top_min_per_team", "tv_top_max_per_team"):
+        _number(data.get(field), field, errors, minimum=0, integer=True)
+    minimum = data.get("tv_top_min_per_team", 15)
+    maximum = data.get("tv_top_max_per_team", 23)
+    if (
+        isinstance(minimum, int) and not isinstance(minimum, bool)
+        and isinstance(maximum, int) and not isinstance(maximum, bool)
+        and minimum > maximum
+    ):
+        errors.append("tv_top_min_per_team nie może być większe niż tv_top_max_per_team.")
 
 
 def validate_pro_data(kind: str, value) -> list[str]:

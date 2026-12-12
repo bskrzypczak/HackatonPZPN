@@ -60,6 +60,7 @@ def test_pro_api_uses_uploaded_team_data_without_touching_ui_contract():
     assert result["status"] == "FEASIBLE", result
     assert len(result["matches"]) == 12
     assert all("attractiveness" in match for match in result["matches"])
+    assert all("slot" in match and "time" in match for match in result["matches"])
 
 
 def test_validate_data_endpoint_accepts_pro_json_without_schema_version():

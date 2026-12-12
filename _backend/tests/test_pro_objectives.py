@@ -57,7 +57,7 @@ def test_pro_solver_emits_scores_balances_hits_and_honors_stage_two_wishes(tmp_p
         "attractiveness": {"hit_threshold": 80, "derby_bonus": 30, "break_slack": 1},
     }
     calendar = {
-        "season": {"name": "2026/27", "start": "2026-07-24", "end": "2026-09-01", "rounds": 10},
+        "season": {"name": "2026/27", "start": "2026-07-24", "end": "2026-09-30", "rounds": 10},
         "midweek_allowed": False,
         "blocked": [],
         "national_team_windows": [],
@@ -81,7 +81,7 @@ def test_pro_solver_emits_scores_balances_hits_and_honors_stage_two_wishes(tmp_p
     }
     assert "A" not in hosts_by_round[1]
     assert all(not {"A", "B"} <= hosts for hosts in hosts_by_round.values())
-    assert "C" in hosts_by_round[3]
+    assert "C" in hosts_by_round[1]
     ab_first_leg_round = next(
         match["round"] for match in result["matches"]
         if match["round"] <= 5 and {match["home"], match["away"]} == {"A", "B"}
@@ -101,7 +101,11 @@ def test_pro_solver_emits_scores_balances_hits_and_honors_stage_two_wishes(tmp_p
 
 def test_pro_objective_preserves_break_bound():
     data = {"teams": [_team("A"), _team("B"), _team("C"), _team("D")]}
-    model = Model(parse({"teams": ["A", "B", "C", "D"], "legs": 2}), objective="pro",
+    model = Model(parse({
+        "teams": ["A", "B", "C", "D"],
+        "legs": 2,
+        "pro_showcase_rounds": [5],
+    }), objective="pro",
                   pro_data=data, break_limit=4)
 
     assert model.obj_kind == "pro"

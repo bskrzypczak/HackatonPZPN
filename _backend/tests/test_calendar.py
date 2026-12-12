@@ -37,6 +37,8 @@ def test_assign_round_dates_skips_blocked_weekends_and_uses_midweek():
     assert len(dates) == 6
     assert all(date.isoformat() not in {"2026-08-01", "2026-08-02"} for date in dates)
     assert max(dates) <= __import__("datetime").date(2026, 9, 6)
+    weeks = {day - __import__("datetime").timedelta(days=day.weekday()) for day in dates}
+    assert len(weeks) == len(dates)
 
 
 def test_calendar_plan_contains_round_dates_european_dates_and_local_wish():

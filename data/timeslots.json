@@ -58,5 +58,7 @@
     1,
     2,
     3
-  ]
+  ],
+  "tv_top_min_per_team": 15,
+  "tv_top_max_per_team": 23
 }

@@ -19,6 +19,7 @@ from .patterns import applicable as patterns_applicable, fit_patterns, twin_mode
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
 from .calendar import build_calendar_plan
+from .timeslots import DEFAULT_TIMESLOTS, TimeslotAssignmentError, assign_match_slots
 
 
 def default_budget(inst: Inst) -> float:
@@ -93,7 +94,7 @@ def _prepare_pro_instance(raw: dict, teams_data: dict | None, calendar_data: dic
     return raw, warnings
 
 
-def run(
+def _run_schedule(
     raw: dict,
     out_path: str,
     budget: float | None = None,
@@ -209,6 +210,54 @@ def run(
         write_json_atomic(out_path, {"status": "UNKNOWN"})
 
 
+def run(
+    raw: dict,
+    out_path: str,
+    budget: float | None = None,
+    log: bool = False,
+    mode: str = "basic",
+    teams_data: dict | None = None,
+    calendar_data: dict | None = None,
+    timeslots_data: dict | None = None,
+) -> None:
+    """Solve the schedule, then assign PRO fixtures to concrete timeslots."""
+    if mode != "pro":
+        _run_schedule(raw, out_path, budget, log, mode, teams_data, calendar_data)
+        return
+
+    total_budget = budget or default_budget(parse({**raw, "legs": 2}))
+    slot_reserve = min(3.0, max(0.5, total_budget * 0.2))
+    _run_schedule(
+        raw,
+        out_path,
+        max(0.5, total_budget - slot_reserve),
+        log,
+        mode,
+        teams_data,
+        calendar_data,
+    )
+    if not os.path.exists(out_path):
+        return
+
+    with open(out_path, encoding="utf-8") as result_file:
+        result = json.load(result_file)
+    if calendar_data:
+        result = apply_calendar_to_result(result, calendar_data)
+    if result.get("status") == "FEASIBLE":
+        remaining = max(0.2, total_budget - (time.time() - clock.T0))
+        try:
+            result = assign_match_slots(
+                result,
+                teams_data,
+                calendar_data,
+                timeslots_data if timeslots_data is not None else DEFAULT_TIMESLOTS,
+                time_limit=remaining,
+            )
+        except TimeslotAssignmentError as error:
+            result = {"status": "INVALID_INPUT", "reason": str(error)}
+    write_json_atomic(out_path, result)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="PZPN 2026 league scheduler")
     ap.add_argument("--input")
@@ -280,13 +329,6 @@ def main(argv=None) -> int:
         mode="pro" if a.pro else "basic",
         teams_data=loaded_data.get("teams") if a.pro else None,
         calendar_data=loaded_data.get("calendar") if a.pro else None,
+        timeslots_data=loaded_data.get("timeslots") if a.pro else None,
     )
-    if a.pro:
-        calendar_path = next((path for kind, path in selected if kind == "calendar"), None)
-        if calendar_path:
-            with open(calendar_path, encoding="utf-8") as f:
-                calendar = json.load(f)
-            with open(a.output, encoding="utf-8") as f:
-                result = json.load(f)
-            write_json_atomic(a.output, apply_calendar_to_result(result, calendar))
     return 0
