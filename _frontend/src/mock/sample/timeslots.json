@@ -1,0 +1,62 @@
+{
+  "slots": [
+    {
+      "day": "fri",
+      "time": "18:00",
+      "value": 1
+    },
+    {
+      "day": "fri",
+      "time": "20:30",
+      "value": 2
+    },
+    {
+      "day": "sat",
+      "time": "14:45",
+      "value": 2
+    },
+    {
+      "day": "sat",
+      "time": "17:30",
+      "value": 3
+    },
+    {
+      "day": "sat",
+      "time": "20:15",
+      "value": 3
+    },
+    {
+      "day": "sun",
+      "time": "14:45",
+      "value": 2
+    },
+    {
+      "day": "sun",
+      "time": "17:30",
+      "value": 3
+    },
+    {
+      "day": "sun",
+      "time": "20:15",
+      "value": 3
+    },
+    {
+      "day": "mon",
+      "time": "19:00",
+      "value": 1
+    },
+    {
+      "day": "sat",
+      "time": "12:15",
+      "value": 1,
+      "reserve": true
+    }
+  ],
+  "winter_months": [
+    11,
+    12,
+    1,
+    2,
+    3
+  ]
+}
