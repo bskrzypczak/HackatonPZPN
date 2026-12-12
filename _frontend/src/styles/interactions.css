@@ -10,3 +10,28 @@ header nav a:hover { background: rgba(255, 255, 255, 0.08); }
   .list-row { grid-template-columns: 1fr !important; gap: 4px !important; }
   .list-row > span { justify-content: flex-start !important; text-align: left !important; }
 }
+
+/* Raport */
+.rtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.rtable th, .rtable td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); text-align: left; font-weight: 500; }
+.rtable thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+.rtable tbody th { font-weight: 600; }
+.rtable tbody tr:last-child th, .rtable tbody tr:last-child td { border-bottom: 0; }
+.rtable tbody tr:hover { background: #FDF8F6; }
+.th-btn { display: flex; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report { padding-top: 0; }
+  .report .card { box-shadow: none; }
+  .report-section { break-inside: avoid; }
+  .rtable tr { break-inside: avoid; }
+  .rtable { font-size: 11px; }
+  .rtable th, .rtable td { padding: 5px 6px; width: auto !important; }
+  .rtable .pcell { width: 6px !important; height: 12px !important; }
+  .rtable .tname { white-space: nowrap; }
+  .rtable thead th { letter-spacing: 0; }
+  .report-section > div { overflow: visible !important; }
+  .report-section { padding: 16px !important; }
+  @page { size: A4; margin: 12mm; }
+}

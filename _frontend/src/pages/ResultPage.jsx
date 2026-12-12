@@ -49,6 +49,7 @@ function Shell({ children }) {
 
 function ResultView({ result }) {
   const gen = useGenerator();
+  const { setReportResult } = useAppState();
   const payload = result.payload || {};
   const comp = COMPETITIONS.find((c) => c.id === payload.competition);
   const title = result.planName || `${comp?.name || 'Terminarz'} ${comp?.season || ''}`.trim();
@@ -95,6 +96,7 @@ function ResultView({ result }) {
               </select>
               <button type="button" onClick={regenerateFrom} style={{ height: 40, border: 0, padding: '0 14px', background: '#F6EFEC', fontSize: 14, fontWeight: 600, color: 'var(--bordo)' }}>Generuj</button>
             </div>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => { setReportResult({ ...result, planName: title }); navigate('/report'); }}>Generuj raport</button>
             <ExportMenu result={result} name={title} />
             <button type="button" className="btn btn-sm btn-primary" onClick={() => setSaveOpen(true)}>Zapisz plan</button>
           </div>

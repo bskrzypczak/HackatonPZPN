@@ -342,7 +342,7 @@ def _serialize_api_result(result: dict, prepared: dict) -> dict:
         totals["matches"] += 1
         distance = _referee_distance_km(referee, team_lookup.get(match.get("home"), {}))
         if distance is not None:
-            totals["travel_km"] += distance
+            totals["travel_km"] += 2 * distance  # dom -> stadion -> dom, jak podróże klubów w raporcie
 
     rounds = max((match.get("round", 0) for match in matches), default=0)
     summary = {

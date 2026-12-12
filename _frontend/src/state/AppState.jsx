@@ -33,12 +33,13 @@ export function AppStateProvider({ children }) {
   const [planner, setPlanner] = useState(initialPlanner);
   const [lastPayload, setLastPayload] = useState(null); // ostatnio wysłane zadanie (do „Generuj ponownie”)
   const [result, setResult] = useState(null);           // ostatni wynik z backendu
+  const [reportResult, setReportResult] = useState(null); // terminarz, z którego robimy raport
   const value = useMemo(() => ({
     planner,
     updatePlanner: (patch) => setPlanner((p) => ({ ...p, ...(typeof patch === 'function' ? patch(p) : patch) })),
     resetPlanner: () => setPlanner(initialPlanner()),
-    lastPayload, setLastPayload, result, setResult
-  }), [planner, lastPayload, result]);
+    lastPayload, setLastPayload, result, setResult, reportResult, setReportResult
+  }), [planner, lastPayload, result, reportResult]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
