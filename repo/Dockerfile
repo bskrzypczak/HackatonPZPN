@@ -12,4 +12,4 @@ COPY scheduler ./scheduler
 
 # the jury runs the container as UID 10000 with a read-only file system (only /tmp and the output directory are writable)
 USER 10000
-ENTRYPOINT ["python", "/app/solve.py"]
+ENTRYPOINT ["python", "/app/solve.py", "--basic"]

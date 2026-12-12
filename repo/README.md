@@ -4,6 +4,11 @@ Program układa terminarz ligi piłkarskiej (8–25 drużyn, 1 lub 2 rundy, pauz
 drużyn) zgodnie z regułami z karty zadania albo **dowodzi, że terminarza nie ma** (`INFEASIBLE_PROVEN`
 wraz z nieredukowalnym zbiorem sprzecznych warunków). Obsługuje też zmianę w trakcie sezonu (K23).
 
+Tryb `BASIC` jest domyślny i zachowuje dokładnie format oraz wynikowe zachowanie solvera konkursowego.
+Tryb `PRO` wymusza pełny sezon z dwiema rundami i lustrem (`legs=2`) oraz jest dostępny przez `--pro`
+i przełącznik w panelu operatora. Flaga `--basic` utrzymuje tryb konkursowy; obraz Dockera uruchamia ją
+automatycznie przez `ENTRYPOINT`.
+
 Zespół: False9. Licencja: MIT. Rozwiązanie korzysta z OR-Tools CP-SAT (Apache 2.0).
 
 ## Szybki start

@@ -1,4 +1,4 @@
-"""Command line: python solve.py --input data.json --output result.json [--time-limit S] [--verbose]."""
+"""Command line: python solve.py --input data.json --output result.json [--basic|--pro] [--time-limit S] [--verbose]."""
 from __future__ import annotations
 
 import argparse
@@ -28,8 +28,14 @@ def default_budget(inst: Inst) -> float:
     return 50.0
 
 
-def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False) -> None:
+def run(raw: dict, out_path: str, budget: float | None = None, log: bool = False, mode: str = "basic") -> None:
     """Solves one instance and writes the result file (also on timeout: best solution so far)."""
+    if mode not in ("basic", "pro"):
+        write_json_atomic(out_path, {"status": "INVALID_INPUT", "reason": "Tryb musi być BASIC albo PRO"})
+        return
+    if mode == "pro":
+        raw = dict(raw)
+        raw["legs"] = 2
     inst = parse(raw)
     if inst.odd and not inst.allow_byes:
         write_json_atomic(out_path, {"status": "INVALID_INPUT", "reason": "H1: odd number of teams without allow_byes"})
@@ -91,6 +97,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="PZPN 2026 league scheduler")
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--basic", action="store_true", help="tryb konkursowy BASIC (domyslny)")
+    mode.add_argument("--pro", action="store_true", help="tryb PRO: pelny sezon, dwie rundy z lustrem")
     ap.add_argument("--time-limit", type=float, help="seconds for the whole process (default depends on the data)")
     ap.add_argument("--verbose", action="store_true", help="progress to stderr")
     a = ap.parse_args(argv)
@@ -98,5 +107,5 @@ def main(argv=None) -> int:
         raw = json.load(f)
     if os.path.exists(a.output):
         os.remove(a.output)
-    run(raw, a.output, a.time_limit, a.verbose)
+    run(raw, a.output, a.time_limit, a.verbose, mode="pro" if a.pro else "basic")
     return 0
