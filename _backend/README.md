@@ -252,7 +252,9 @@ python solve.py --validate-data --teams ../data/teams.json --referees ../data/re
 Wynik walidacji to kod `0` i potwierdzenie na stdout albo kod `2` i czytelne błędy po polsku na stderr.
 Można podać dowolny podzbiór plików. Podanie ich wraz z `--input` i `--output` waliduje je przed
 uruchomieniem solvera. W `--pro` `teams.json` zasila oceny, cele i życzenia Etapu 2, `calendar.json`
-daty kolejek, a `timeslots.json` przydział godzin. `referees.json` jest na razie tylko walidowany.
+daty kolejek, `timeslots.json` przydział godzin, a `referees.json` obsadę meczów. Przydział sędziów
+wymaga również `teams.json` (miasta i współrzędne stadionów); jeśli sędziowie mają daty niedostępności,
+wymaga też dat meczów, zwykle z `calendar.json`.
 
 **Etap 1. Kalendarz (kolejki -> daty)**
 - [x] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.
@@ -307,11 +309,16 @@ domyślnie 15–23 meczów top na drużynę. Sloty top to te z `value: 3`.
 nieaktywne zgodnie z zakresem ligi krajowej.
 
 **Etap 4. Sędziowie**
-- [ ] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (nazwa + współrzędne), rating, niedostępność.
-- [ ] T4.2 (P1) Twarde: sędzia nie prowadzi meczu drużyny ze swojego miasta, jeden mecz na kolejkę.
-- [ ] T4.3 (P2) Najlepsi sędziowie do meczów o największej wadze (atrakcyjność + stawka, nie sam rating drużyn).
-- [ ] T4.4 (P2) Ta sama drużyna nie u tego samego sędziego częściej niż raz na N kolejek.
-- [ ] T4.5 (P3) Kilometry: dom -> stadion -> dom, mniejsza waga niż pozostałe cele.
+- [x] T4.1 (P1) Wczytanie `referees.json`: identyfikator, miasto (nazwa + współrzędne), rating, niedostępność.
+- [x] T4.2 (P1) Twarde: sędzia nie prowadzi meczu drużyny ze swojego miasta, jeden mecz na kolejkę.
+- [x] T4.3 (P2) Najlepsi sędziowie do meczów o największej wadze (atrakcyjność + stawka, nie sam rating drużyn).
+- [x] T4.4 (P2) Ta sama drużyna nie u tego samego sędziego częściej niż raz na N kolejek.
+- [x] T4.5 (P3) Kilometry: dom -> stadion -> dom, mniejsza waga niż pozostałe cele.
+
+**Uwagi Etapu 4:** opis nie określał N dla rotacji sędziów; przyjęto minimalny odstęp 5 kolejek.
+Ocena meczu uwzględnia atrakcyjność z Etapu 2 i dodatkową wagę par walczących o mistrzostwo lub utrzymanie.
+Identyfikator sędziego jest zapisywany w polu `referee`; kilometry są kryterium rozstrzygającym przydziały
+o tej samej ocenie. Przydział jest opcjonalny: bez `--referees` wynik nie zawiera obsady.
 
 **Etap 5. Raporty i eksport**
 - [ ] T5.1 (P1) Raport sprawiedliwości na drużynę: wzór dom/wyjazd, przerwy, mecze w slotach top, kilometry.
