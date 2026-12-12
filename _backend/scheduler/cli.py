@@ -16,6 +16,7 @@ from .lns import lns_changes
 from .model import Model
 from .patterns import applicable as patterns_applicable, fit_patterns, twin_model
 from .search import Saver, solver_params, write_json_atomic, write_schedule
+from .calendar import apply_calendar_to_result
 
 
 def default_budget(inst: Inst) -> float:
@@ -155,4 +156,12 @@ def main(argv=None) -> int:
     if os.path.exists(a.output):
         os.remove(a.output)
     run(raw, a.output, a.time_limit, a.verbose, mode="pro" if a.pro else "basic")
+    if a.pro:
+        calendar_path = next((path for kind, path in selected if kind == "calendar"), None)
+        if calendar_path:
+            with open(calendar_path, encoding="utf-8") as f:
+                calendar = json.load(f)
+            with open(a.output, encoding="utf-8") as f:
+                result = json.load(f)
+            write_json_atomic(a.output, apply_calendar_to_result(result, calendar))
     return 0

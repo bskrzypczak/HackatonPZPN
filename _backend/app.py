@@ -15,6 +15,7 @@ from pathlib import Path
 from scheduler import clock as _clock
 from scheduler.cli import run
 from scheduler.pro_data import validate_pro_data
+from scheduler.calendar import apply_calendar_to_result
 
 PORT = 8000
 LOCK = threading.Lock()  # one calculation at a time (CP-SAT uses both cores)
@@ -55,6 +56,9 @@ def solve_request(raw: dict) -> dict:
         return {"status": "INVALID_INPUT", "reason": "Tryb musi być BASIC albo PRO."}
     if mode == "pro":
         raw["legs"] = 2
+    calendar = raw.pop("calendar_data", None)
+    if calendar is None:
+        calendar = raw.pop("calendar", None)
     if n % 2:
         raw["allow_byes"] = True
     raw.setdefault("scored", ["K5"])  # the operator wants as few breaks as possible
@@ -65,6 +69,8 @@ def solve_request(raw: dict) -> dict:
         t0 = time.time()
         run(raw, str(out), budget, mode=mode)
         res = json.loads(out.read_text(encoding="utf-8"))
+    if mode == "pro" and isinstance(calendar, dict):
+        res = apply_calendar_to_result(res, calendar)
     res["seconds"] = round(time.time() - t0, 1)
     res["conditions"] = describe_conditions(raw)
     res["legs"] = raw.get("legs", 1)
