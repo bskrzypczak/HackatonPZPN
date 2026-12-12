@@ -1,0 +1,196 @@
+{
+  "referees": [
+    {
+      "id": "R01",
+      "name": "Adam Wierzbicki",
+      "city": "Płock",
+      "lat": 52.546,
+      "lon": 19.706,
+      "rating": 96,
+      "unavailable": []
+    },
+    {
+      "id": "R02",
+      "name": "Tomasz Kalinowski",
+      "city": "Warszawa",
+      "lat": 52.23,
+      "lon": 21.012,
+      "rating": 92,
+      "unavailable": [
+        "2026-10-11"
+      ]
+    },
+    {
+      "id": "R03",
+      "name": "Paweł Sobczak",
+      "city": "Kraków",
+      "lat": 50.062,
+      "lon": 19.937,
+      "rating": 90,
+      "unavailable": []
+    },
+    {
+      "id": "R04",
+      "name": "Michał Zawadzki",
+      "city": "Poznań",
+      "lat": 52.406,
+      "lon": 16.925,
+      "rating": 88,
+      "unavailable": [
+        "2027-03-28"
+      ]
+    },
+    {
+      "id": "R05",
+      "name": "Krzysztof Jabłoński",
+      "city": "Wrocław",
+      "lat": 51.108,
+      "lon": 17.038,
+      "rating": 87,
+      "unavailable": []
+    },
+    {
+      "id": "R06",
+      "name": "Łukasz Pietrzak",
+      "city": "Gdańsk",
+      "lat": 54.352,
+      "lon": 18.646,
+      "rating": 85,
+      "unavailable": []
+    },
+    {
+      "id": "R07",
+      "name": "Marcin Kowalczyk",
+      "city": "Łódź",
+      "lat": 51.759,
+      "lon": 19.456,
+      "rating": 84,
+      "unavailable": [
+        "2026-09-20"
+      ]
+    },
+    {
+      "id": "R08",
+      "name": "Bartosz Grabowski",
+      "city": "Katowice",
+      "lat": 50.264,
+      "lon": 19.023,
+      "rating": 83,
+      "unavailable": []
+    },
+    {
+      "id": "R09",
+      "name": "Damian Czarnecki",
+      "city": "Szczecin",
+      "lat": 53.428,
+      "lon": 14.553,
+      "rating": 81,
+      "unavailable": []
+    },
+    {
+      "id": "R10",
+      "name": "Jakub Wróblewski",
+      "city": "Lublin",
+      "lat": 51.246,
+      "lon": 22.568,
+      "rating": 80,
+      "unavailable": []
+    },
+    {
+      "id": "R11",
+      "name": "Piotr Lis",
+      "city": "Białystok",
+      "lat": 53.133,
+      "lon": 23.164,
+      "rating": 78,
+      "unavailable": [
+        "2027-04-18"
+      ]
+    },
+    {
+      "id": "R12",
+      "name": "Sebastian Michalak",
+      "city": "Rzeszów",
+      "lat": 50.041,
+      "lon": 21.999,
+      "rating": 77,
+      "unavailable": []
+    },
+    {
+      "id": "R13",
+      "name": "Wojciech Krajewski",
+      "city": "Bydgoszcz",
+      "lat": 53.123,
+      "lon": 18.008,
+      "rating": 76,
+      "unavailable": []
+    },
+    {
+      "id": "R14",
+      "name": "Mateusz Sadowski",
+      "city": "Olsztyn",
+      "lat": 53.778,
+      "lon": 20.48,
+      "rating": 74,
+      "unavailable": []
+    },
+    {
+      "id": "R15",
+      "name": "Grzegorz Wysocki",
+      "city": "Kielce",
+      "lat": 50.866,
+      "lon": 20.628,
+      "rating": 73,
+      "unavailable": [
+        "2026-11-08"
+      ]
+    },
+    {
+      "id": "R16",
+      "name": "Artur Baran",
+      "city": "Toruń",
+      "lat": 53.014,
+      "lon": 18.598,
+      "rating": 71,
+      "unavailable": []
+    },
+    {
+      "id": "R17",
+      "name": "Rafał Kurek",
+      "city": "Opole",
+      "lat": 50.675,
+      "lon": 17.921,
+      "rating": 69,
+      "unavailable": []
+    },
+    {
+      "id": "R18",
+      "name": "Kamil Nowicki",
+      "city": "Zielona Góra",
+      "lat": 51.935,
+      "lon": 15.506,
+      "rating": 67,
+      "unavailable": []
+    },
+    {
+      "id": "R19",
+      "name": "Daniel Szymański",
+      "city": "Radom",
+      "lat": 51.403,
+      "lon": 21.147,
+      "rating": 65,
+      "unavailable": []
+    },
+    {
+      "id": "R20",
+      "name": "Filip Adamczyk",
+      "city": "Gliwice",
+      "lat": 50.294,
+      "lon": 18.666,
+      "rating": 62,
+      "unavailable": [
+        "2026-08-16"
+      ]
+    }
+  ]
+}
