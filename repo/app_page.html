@@ -40,6 +40,8 @@
   <section>
     <div class="card">
       <h2>1. Liga</h2>
+      <label>Tryb</label>
+      <select id="mode"><option value="basic">BASIC – tryb konkursowy</option><option value="pro">PRO – pełny sezon (2 rundy)</option></select>
       <div class="row">
         <div><label>Drużyny</label>
           <select id="preset"><option value="8">8 drużyn</option><option value="16" selected>16 drużyn (Ekstraklasa)</option><option value="9">9 drużyn (pauzy)</option></select></div>
@@ -121,7 +123,16 @@ function addSec() {
 function instance() {
   const t = teams(); let extra = {};
   if ($("extra").value.trim()) { try { extra = JSON.parse($("extra").value); } catch (e) { throw new Error("Błędny JSON w polu „Inne warunki”: " + e.message); } }
-  return Object.assign({ schema_version: "1.0", teams: t, legs: +$("legs").value, tv_picks: tv, security_pairs: sec }, extra);
+  return Object.assign({ schema_version: "1.0", teams: t, legs: +$("legs").value, mode: $("mode").value, tv_picks: tv, security_pairs: sec }, extra);
+}
+
+function updateMode() {
+  if ($("mode").value === "pro") {
+    $("legs").value = "2";
+    $("legs").disabled = true;
+  } else {
+    $("legs").disabled = false;
+  }
 }
 
 async function solve() {
@@ -191,6 +202,7 @@ function tab(which) { $("viewS").style.display = which === "S" ? "grid" : "none"
 $("preset").onchange = fillTeams; $("teams").oninput = refreshSelects; $("tvA").onchange = updateHome; $("tvB").onchange = updateHome;
 $("addTv").onclick = addTv; $("addTvSolve").onclick = () => { addTv(); solve(); }; $("addSec").onclick = addSec;
 $("solve").onclick = solve; $("csv").onclick = exportCsv; $("tabS").onclick = () => tab("S"); $("tabM").onclick = () => tab("M");
+$("mode").onchange = updateMode;
 fillTeams();
 </script>
 </body>

@@ -48,6 +48,11 @@ def solve_request(raw: dict) -> dict:
     if n < 2:
         return {"status": "INVALID_INPUT", "reason": "Potrzebne są co najmniej 2 drużyny."}
     raw = dict(raw)
+    mode = raw.pop("mode", "basic")
+    if mode not in ("basic", "pro"):
+        return {"status": "INVALID_INPUT", "reason": "Tryb musi być BASIC albo PRO."}
+    if mode == "pro":
+        raw["legs"] = 2
     if n % 2:
         raw["allow_byes"] = True
     raw.setdefault("scored", ["K5"])  # the operator wants as few breaks as possible
@@ -56,12 +61,13 @@ def solve_request(raw: dict) -> dict:
         out = Path(d) / "result.json"
         _clock.T0 = time.time()
         t0 = time.time()
-        run(raw, str(out), budget)
+        run(raw, str(out), budget, mode=mode)
         res = json.loads(out.read_text(encoding="utf-8"))
     res["seconds"] = round(time.time() - t0, 1)
     res["conditions"] = describe_conditions(raw)
     res["legs"] = raw.get("legs", 1)
     res["teams"] = raw["teams"]
+    res["mode"] = mode
     return res
 
 

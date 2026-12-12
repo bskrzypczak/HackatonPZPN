@@ -22,3 +22,17 @@ def test_solve_request_feasible_and_conflict():
 
 def test_odd_league_is_accepted_by_the_app():
     assert app.solve_request(base(9))["status"] == "FEASIBLE"
+
+
+def test_basic_and_pro_modes():
+    basic = app.solve_request(base(8, legs=1))
+    assert basic["mode"] == "basic"
+    assert basic["legs"] == 1
+
+    pro = app.solve_request(base(8, legs=1, mode="pro"))
+    assert pro["mode"] == "pro"
+    assert pro["legs"] == 2
+    assert len(pro["matches"]) == 56
+    autumn = {(m["home"], m["away"]) for m in pro["matches"] if m["round"] <= 7}
+    spring = {(m["home"], m["away"]) for m in pro["matches"] if m["round"] > 7}
+    assert all((away, home) in spring for home, away in autumn)

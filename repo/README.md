@@ -4,6 +4,11 @@ Program układa terminarz ligi piłkarskiej (8–25 drużyn, 1 lub 2 rundy, pauz
 drużyn) zgodnie z regułami z karty zadania albo **dowodzi, że terminarza nie ma** (`INFEASIBLE_PROVEN`
 wraz z nieredukowalnym zbiorem sprzecznych warunków). Obsługuje też zmianę w trakcie sezonu (K23).
 
+Tryb `BASIC` jest domyślny i zachowuje dokładnie format oraz wynikowe zachowanie solvera konkursowego.
+Tryb `PRO` wymusza pełny sezon z dwiema rundami i lustrem (`legs=2`) oraz jest dostępny przez `--pro`
+i przełącznik w panelu operatora. Flaga `--basic` utrzymuje tryb konkursowy; obraz Dockera uruchamia ją
+automatycznie przez `ENTRYPOINT`.
+
 Zespół: False9. Licencja: MIT. Rozwiązanie korzysta z OR-Tools CP-SAT (Apache 2.0).
 
 ## Szybki start
@@ -171,8 +176,8 @@ atrakcyjności meczów.
 Priorytet: **P1** – rdzeń prezentacji, **P2** – mocne uzupełnienie, **P3** – jeśli starczy czasu.
 
 **Etap 0. Szkielet trybu PRO i dane**
-- [ ] T0.1 (P1) Flaga `--basic` w CLI, `ENTRYPOINT` w Dockerfile z `--basic`, przełącznik BASIC/PRO w UI.
-- [ ] T0.2 (P1) Test regresji: BASIC daje te same wyniki co dziś na 45 testach jawnych.
+- [x] T0.1 (P1) Flaga `--basic` w CLI, `ENTRYPOINT` w Dockerfile z `--basic`, przełącznik BASIC/PRO w UI.
+- [x] T0.2 (P1) Test regresji: BASIC daje te same wyniki co dziś na 45 testach jawnych.
 - [ ] T0.3 (P1) Ustalenie formatu danych: osobne pliki JSON (opis niżej), każdy z polem `schema_version`,
       walidacja z czytelnymi błędami po polsku. W CLI: `--teams`, `--referees`, `--calendar`, `--timeslots`
       obok `--input`; w UI każdy plik można wgrać albo wypełnić w formularzu.
@@ -184,7 +189,7 @@ Priorytet: **P1** – rdzeń prezentacji, **P2** – mocne uzupełnienie, **P3**
       europejskich, święta państwowe, święta lokalne.
 - [ ] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
       do wyboru w UI jako gotowy zestaw albo do wgrania własny.
-- [ ] T0.8 (P1) PRO zawsze liczy pełny sezon (dwie rundy, lustro).
+- [x] T0.8 (P1) PRO zawsze liczy pełny sezon (dwie rundy, lustro).
 
 **Format danych PRO (szkic do ustalenia razem)**
 

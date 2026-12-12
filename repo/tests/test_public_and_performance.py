@@ -23,7 +23,7 @@ def test_public_test_passes_within_limit(t, tmp_path):
     # limits from the card: 10 s for 8 teams, 20 s for K3/K4/K23, 60 s for the other 16-team tests
     limit = 8 if t["teams"] <= 8 else (17 if t["condition"] in ("K3", "K4", "K23") else 50)
     t0 = time.time()
-    subprocess.run([sys.executable, str(ROOT / "solve.py"), "--input", str(PUB / t["input"]), "--output", str(out)],
+    subprocess.run([sys.executable, str(ROOT / "solve.py"), "--basic", "--input", str(PUB / t["input"]), "--output", str(out)],
                    check=True, timeout=limit + 8)
     wall = time.time() - t0
     rep = validate(raw, json.loads(out.read_text(encoding="utf-8")), expected)
