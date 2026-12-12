@@ -178,16 +178,16 @@ Priorytet: **P1** – rdzeń prezentacji, **P2** – mocne uzupełnienie, **P3**
 **Etap 0. Szkielet trybu PRO i dane**
 - [x] T0.1 (P1) Flaga `--basic` w CLI, `ENTRYPOINT` w Dockerfile z `--basic`, przełącznik BASIC/PRO w UI.
 - [x] T0.2 (P1) Test regresji: BASIC daje te same wyniki co dziś na 45 testach jawnych.
-- [ ] T0.3 (P1) Format danych: osobne pliki JSON opisane w [`data/README.md`](../data/README.md), bez
+- [x] T0.3 (P1) Format danych: osobne pliki JSON opisane w [`data/README.md`](../data/README.md), bez
       `schema_version`; walidacja z czytelnymi błędami po polsku i opcje CLI `--teams`, `--referees`,
       `--calendar`, `--timeslots` są zaimplementowane; UI należy do osobnego zakresu w `frontend/`.
-- [ ] T0.4 (P1) Dane Ekstraklasy – drużyny (`teams.json`): 18 klubów, miasta ze współrzędnymi, stadion,
+- [x] T0.4 (P1) Dane Ekstraklasy – drużyny (`teams.json`): 18 klubów, miasta ze współrzędnymi, stadion,
       pojemność, frekwencje z ostatnich 10 sezonów, oglądalność TV, puchary europejskie, oświetlenie.
       Każda liczba ze źródłem (pole `source`) albo oznaczona jako szacunek.
-- [ ] T0.5 (P1) Dane – sędziowie (`referees.json`): lista sędziów Ekstraklasy (identyfikator, miasto, rating).
-- [ ] T0.6 (P1) Dane – kalendarz (`calendar.json`): sezon, przerwa zimowa, okna FIFA, tygodnie pucharów
+- [x] T0.5 (P1) Dane – sędziowie (`referees.json`): lista sędziów Ekstraklasy (identyfikator, miasto, rating).
+- [x] T0.6 (P1) Dane – kalendarz (`calendar.json`): sezon, przerwa zimowa, okna FIFA, tygodnie pucharów
       europejskich, święta państwowe, święta lokalne.
-- [ ] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
+- [x] T0.7 (P1) Dane – sloty (`timeslots.json`): układ godzin Ekstraklasy (dni, godziny, atrakcyjność),
       do wyboru w UI jako gotowy zestaw albo do wgrania własny.
 - [x] T0.8 (P1) PRO zawsze liczy pełny sezon (dwie rundy, lustro).
 
