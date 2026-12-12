@@ -42,6 +42,29 @@ Wynik PRO dodaje do każdego mecza pole `date` oraz obiekt `calendar` z:
 
 Tryb BASIC nie wczytuje kalendarza i zachowuje dotychczasowy format wyniku.
 
+### Etap 2 – atrakcyjność i cele PRO
+
+W trybie PRO plik `teams.json` włącza ocenę atrakcyjności każdego meczu (0–100), dołączaną do meczu
+w polu `attractiveness`. Ocena uwzględnia siłę obu klubów, frekwencję gospodarza, widzów TV obu klubów,
+zapełnienie stadionu gospodarza, trend frekwencji z dostępnych sezonów oraz premię za derby i mecze
+dwóch klubów walczących o mistrzostwo lub utrzymanie.
+
+Optymalizacja PRO przebiega po twardych regułach: najpierw solver minimalizuje przerwy, a następnie
+optymalizuje rozłożenie hitów, końcówkę sezonu dla meczów o stawkę i życzenia gospodarzy. Drugi krok
+może dopuścić niewielki wzrost liczby przerw (`break_slack`, domyślnie 1). Współdzielone stadiony
+z `teams.json` pozostają regułą twardą. Życzenia `away_only` są mapowane na kolejki wyłącznie wtedy,
+gdy podano poprawny `calendar.json`; bez kalendarza wynik zawiera ostrzeżenie.
+
+Przykład:
+
+```bash
+python solve.py --pro --input dane.json --output wynik.json \
+  --teams ../data/teams.json --calendar ../data/calendar.json
+```
+
+Wagi i parametry atrakcyjności ustawia się opcjonalnym obiektem `attractiveness` w `teams.json`.
+Szczegóły oraz wartości domyślne są opisane w [`data/README.md`](../data/README.md).
+
 ### Docker (tak jak ocenia jury)
 
 ```bash
@@ -228,7 +251,8 @@ python solve.py --validate-data --teams ../data/teams.json --referees ../data/re
 
 Wynik walidacji to kod `0` i potwierdzenie na stdout albo kod `2` i czytelne błędy po polsku na stderr.
 Można podać dowolny podzbiór plików. Podanie ich wraz z `--input` i `--output` waliduje je przed
-uruchomieniem solvera; same dane PRO nie zmieniają jeszcze wygenerowanego terminarza.
+uruchomieniem solvera. W `--pro` `teams.json` zasila oceny, cele i życzenia Etapu 2, a `calendar.json`
+daty kolejek; `referees.json` i `timeslots.json` są na razie walidowane, ale nie wpływają na terminarz.
 
 **Etap 1. Kalendarz (kolejki -> daty)**
 - [ ] T1.1 (P1) Wczytanie `calendar.json` (albo danych z UI): sezon, zakazane okresy, okna FIFA.
@@ -240,18 +264,22 @@ uruchomieniem solvera; same dane PRO nie zmieniają jeszcze wygenerowanego termi
       (np. 1 sierpnia Warszawa, 4 grudnia Barbórka – Górnik Zabrze).
 
 **Etap 2. Pary i gospodarze – nowe cele miękkie**
-- [ ] T2.1 (P1) Ocena atrakcyjności (dane z `teams.json`) meczu 0–100: rating obu drużyn, kibice na stadionie, widzowie TV,
+- [x] T2.1 (P1) Ocena atrakcyjności (dane z `teams.json`) meczu 0–100: rating obu drużyn, kibice na stadionie, widzowie TV,
       wypełnienie stadionu, trend frekwencji z 10 lat (nachylenie prostej), premia za derby i stawkę.
-      Wagi w konfiguracji.
-- [ ] T2.2 (P1) Równomierne hity: „hit” = atrakcyjność powyżej progu; ograniczenie liczby hitów na kolejkę
+      Wagi i premie konfiguruje się w `teams.json`; wynik meczu jest zapisywany w polu `attractiveness`.
+- [x] T2.2 (P1) Równomierne hity: „hit” = atrakcyjność powyżej progu; ograniczenie liczby hitów na kolejkę
       (albo kara za odchylenie od średniej).
-- [ ] T2.3 (P2) Mecze o stawkę: pary `championship_fight` i `relegation_fight` w ostatnich 3–5 kolejkach
+      Próg jest konfigurowalny (domyślnie 70), a miękki cel minimalizuje odchylenie od średniej liczby hitów.
+- [x] T2.3 (P2) Mecze o stawkę: pary `championship_fight` i `relegation_fight` w ostatnich 3–5 kolejkach
       sezonu (cel miękki z wagą).
-- [ ] T2.4 (P2) Życzenia klubów: przebudowa stadionu (same wyjazdy w zakresie dat – istniejący `home_forbidden`
+      Domyślnie premiowane są ostatnie 4 kolejki; zakres 3–5 i waga są konfigurowalne.
+- [x] T2.4 (P2) Życzenia klubów: przebudowa stadionu (same wyjazdy w zakresie dat – istniejący `home_forbidden`
       na zakresie), wydarzenie na stadionie w danym dniu, wspólny stadion dwóch drużyn (nigdy obie u siebie
       w tej samej kolejce – istniejąca para ochrony).
-- [ ] T2.5 (P1) Kolejność celów: twarde reguły -> przerwy (z małym luzem względem najlepszego wyniku) ->
+      Życzenia datowe wymagają `calendar.json`; `away_only` i współdzielony stadion są twarde, a życzenie gry u siebie miękkie.
+- [x] T2.5 (P1) Kolejność celów: twarde reguły -> przerwy (z małym luzem względem najlepszego wyniku) ->
       cele PRO, żeby PRO nie psuło jakości terminarza.
+      Solver najpierw minimalizuje przerwy, a potem dopuszcza domyślnie najwyżej 1 dodatkową przerwę dla celów PRO.
 
 **Etap 3. Godziny (mecze -> sloty)**
 - [ ] T3.1 (P1) Wczytanie `timeslots.json` (domyślnie zestaw Ekstraklasy). Liczba slotów musi wystarczyć na

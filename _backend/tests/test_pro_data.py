@@ -43,3 +43,23 @@ def test_timeslot_validation_rejects_duplicate_and_unknown_day():
     assert any("day musi być jednym z" in error for error in errors)
     assert any("powtarza slot" in error for error in errors)
     assert any("winter_months[0]" in error for error in errors)
+
+
+def test_team_validation_checks_attractiveness_objective_configuration():
+    errors = validate_pro_data("teams", {
+        "teams": [{
+            "name": "Lech", "city": "Poznań", "lat": 52, "lon": 16,
+            "stadium": "Stadion", "capacity": 1000, "floodlights": True,
+        }],
+        "attractiveness": {
+            "weights": {"power_rating": 0},
+            "hit_threshold": 101,
+            "stakes_rounds": 2,
+            "break_slack": 3,
+        },
+    })
+
+    assert any("dodatnią wagę" in error for error in errors)
+    assert any("hit_threshold" in error for error in errors)
+    assert any("stakes_rounds" in error for error in errors)
+    assert any("break_slack" in error for error in errors)

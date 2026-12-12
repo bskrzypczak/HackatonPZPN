@@ -42,7 +42,21 @@ Plik konkursowy (`--input`) się nie zmienia.
   "wishes": [
     {"team": "Lech Poznań", "type": "away_only", "from": "2027-03-08", "to": "2027-03-14",
      "reason": "wymiana murawy na Enea Stadionie"}
-  ]
+  ],
+  "attractiveness": {
+    "weights": {
+      "power_rating": 30, "attendance": 20, "tv_viewers": 20,
+      "stadium_fill": 15, "attendance_trend": 15
+    },
+    "derby_bonus": 10,
+    "stakes_bonus": 10,
+    "hit_threshold": 70,
+    "hit_balance_weight": 1,
+    "stakes_rounds": 4,
+    "wish_weight": 5,
+    "showcase_weight": 5,
+    "break_slack": 1
+  }
 }
 ```
 
@@ -63,7 +77,19 @@ Plik konkursowy (`--input`) się nie zmienia.
 | `city_population_mln` | liczba mieszkańców miasta w mln |
 | `derbies` | pary derbowe i klasyki (mecze podwyższonego ryzyka i większej atrakcyjności) |
 | `shared_stadiums` | drużyny na jednym stadionie: nigdy obie u siebie w tej samej kolejce |
-| `wishes` | życzenia klubów w zakresie dat: `type` (np. `away_only` – tylko mecze wyjazdowe), `from`, `to`, `reason` |
+| `wishes` | życzenia klubów w zakresie dat: `away_only` (twardy zakaz gospodarza), `home`/`home_on` (miękkie życzenie gospodarza), `from`, `to`, `reason`; wymagają `calendar.json` |
+| `attractiveness.weights` | względne wagi (nieujemne) składników bazowej oceny; co najmniej jedna musi być dodatnia |
+| `attractiveness.derby_bonus`, `stakes_bonus` | punkty dodawane za derby oraz parę klubów walczących o ten sam cel |
+| `attractiveness.hit_threshold` | wynik **powyżej** progu oznacza hit |
+| `attractiveness.hit_balance_weight` | kara za odchylenie liczby hitów w kolejce od średniej |
+| `attractiveness.stakes_rounds` | liczba końcowych kolejek (3–5) dla miękkiego celu meczów o stawkę |
+| `attractiveness.wish_weight`, `showcase_weight` | wagi miękkich życzeń gospodarza i lokalnych kolejek pokazowych |
+| `attractiveness.break_slack` | maksymalna liczba dodatkowych przerw względem najlepszego wyniku z pierwszego kroku (0–2) |
+
+Wynik meczu jest ważoną średnią cech 0–100, znormalizowaną względem klubów w pliku; brakująca cecha ma
+neutralny wynik 50. Frekwencja i zapełnienie dotyczą gospodarza, widzowie TV i trend są uśredniane dla
+obu klubów. Trend to nachylenie regresji liniowej z dostępnych, niepustych sezonów (null jest pomijany).
+Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mogą mieć dowolną wspólną skalę.
 
 ## `referees.json`
 
@@ -141,8 +167,10 @@ python solve.py --validate-data --teams ../data/teams.json --referees ../data/re
 ```
 
 Kod wyjścia `0` oznacza poprawne pliki, a `2` błędy wskazane po polsku na stderr. Te flagi można też
-dodać do zwykłego polecenia z `--input` i `--output`; pliki zostaną sprawdzone przed solverem, ale na
-tym etapie jeszcze nie zmieniają układanego terminarza.
+dodać do zwykłego polecenia z `--input` i `--output`; pliki zostaną sprawdzone przed solverem. W trybie
+`--pro` pliki `teams.json` i `calendar.json` wpływają na cele miękkie, życzenia i daty terminarza.
+`referees.json` i `timeslots.json` są obecnie walidowane, ale nie są jeszcze używane do przydziału
+sędziów ani godzin.
 
 Panel operatora może korzystać z `POST /validate-data`, wysyłając wybrane dokumenty jako tekst JSON:
 
