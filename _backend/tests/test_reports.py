@@ -72,6 +72,91 @@ def test_missing_coordinates_are_reported_as_incomplete_travel():
     assert team_b["travel_complete"] is False
 
 
+def _transport_teams():
+    return {
+        "teams": [
+            {
+                "name": "Home", "city": "Gdańsk", "lat": 54.35, "lon": 18.64,
+                "stadium": "Stadion Gdańsk", "capacity": 20000,
+            },
+            {
+                "name": "Away", "city": "Warszawa", "lat": 52.23, "lon": 21.0,
+                "stadium": "Stadion Warszawa", "capacity": 15000,
+                "attendance": {"2024/25": 9000, "2025/26": 11000},
+            },
+        ],
+        "attractiveness": {"hit_threshold": 70},
+    }
+
+
+def _transport_schedule():
+    return {
+        "teams": ["Home", "Away"],
+        "matches": [{
+            "round": 1, "date": "2026-08-01", "time": "17:30",
+            "home": "Home", "away": "Away", "attractiveness": 70,
+        }],
+    }
+
+
+def test_transport_report_creates_train_and_bus_requests_for_threshold_hit():
+    requests = build_reports(_transport_schedule(), _transport_teams())["transport_requests"]
+
+    assert len(requests) == 2
+    train, bus = requests
+    assert train["adresat"] == "PKP Intercity"
+    assert train["rodzaj"] == "pociąg"
+    assert train["mecz"] == "Home – Away"
+    assert train["stadion"] == "Stadion Gdańsk"
+    assert train["skad"] == "Warszawa"
+    assert train["dokad"] == "Gdańsk"
+    assert train["przyjazd_najpozniej"] == "15:00"
+    assert train["powrot_najwczesniej"] == "20:00"
+    assert train["szacowana_liczba_kibicow_gosci"] == 1000
+    assert bus["adresat"] == "Komunikacja miejska Gdańsk"
+    assert bus["rodzaj"] == "autobus"
+    assert bus["skad"] == "Dworzec kolejowy Gdańsk"
+    assert bus["dokad"] == "Stadion Gdańsk"
+    assert bus["przyjazd_najpozniej"] == "17:00"
+    assert bus["powrot_najwczesniej"] == "19:20"
+    assert bus["kursy_od"] == "15:30–17:00"
+    assert bus["kursy_do"] == "19:20–20:20"
+    assert list(bus) == [
+        "adresat", "rodzaj", "data", "mecz", "stadion", "godzina_meczu",
+        "skad", "dokad", "przyjazd_najpozniej", "powrot_najwczesniej",
+        "kursy_od", "kursy_do", "szacowana_liczba_kibicow_gosci", "uwagi",
+    ]
+
+
+@pytest.mark.parametrize("same_city, short_distance", [(True, False), (False, True)])
+def test_transport_report_omits_train_for_same_or_nearby_cities(same_city, short_distance):
+    teams = _transport_teams()
+    away = teams["teams"][1]
+    if same_city:
+        away["city"] = teams["teams"][0]["city"]
+    if short_distance:
+        away["lat"], away["lon"] = 54.4, 18.64
+
+    requests = build_reports(_transport_schedule(), teams)["transport_requests"]
+
+    assert len(requests) == 1
+    assert requests[0]["rodzaj"] == "autobus"
+
+
+def test_transport_report_marks_missing_estimate_inputs_without_inventing_values():
+    teams = _transport_teams()
+    teams["teams"][0].pop("capacity")
+    teams["teams"][1].pop("attendance")
+    teams["teams"][1].pop("lat")
+
+    requests = build_reports(_transport_schedule(), teams)["transport_requests"]
+
+    assert requests[0]["rodzaj"] == "pociąg"
+    assert requests[0]["szacowana_liczba_kibicow_gosci"] is None
+    assert "brak współrzędnych" in requests[0]["uwagi"]
+    assert "Brak pojemności stadionu" in requests[0]["uwagi"]
+
+
 def test_explanation_lists_relevant_rules_without_claiming_single_cause():
     result = explain_match(
         _schedule(),

@@ -16,6 +16,8 @@ DEFAULT_ATTRACTIVENESS = {
     "stakes_bonus": 10,
     "hit_threshold": 70,
     "hit_balance_weight": 1,
+    "calm_rounds": 2,
+    "calm_max_hits": 0,
     "stakes_rounds": 4,
     "wish_weight": 5,
     "showcase_weight": 5,
@@ -63,10 +65,13 @@ def _normalized(value: float | None, maximum: float | None) -> float:
 
 def prepare_pro_objectives(data: dict) -> dict:
     """Build normalized pair scores and merge the optional objective configuration."""
-    config = {**DEFAULT_ATTRACTIVENESS, **data.get("attractiveness", {})}
+    supplied_config = data.get("attractiveness", {})
+    config = {**DEFAULT_ATTRACTIVENESS, **supplied_config}
+    if "calm_rounds" not in supplied_config and len(data.get("teams", [])) != 18:
+        config["calm_rounds"] = 0
     config["weights"] = {
         **DEFAULT_ATTRACTIVENESS["weights"],
-        **data.get("attractiveness", {}).get("weights", {}),
+        **supplied_config.get("weights", {}),
     }
 
     teams = {team["name"]: team for team in data.get("teams", [])}
@@ -118,6 +123,30 @@ def prepare_pro_objectives(data: dict) -> dict:
     return {"config": config, "scores": scores, "teams": list(teams.values())}
 
 
+def add_calm_round_constraints(model, prepared: dict) -> tuple[list, list]:
+    """Constrain early hit counts; used in both PRO solving phases."""
+    inst = model.inst
+    config = prepared["config"]
+    pair_scores = {}
+    for (home, away), score in prepared["scores"].items():
+        if home not in model.idx or away not in model.idx:
+            continue
+        pair = tuple(sorted((model.idx[home], model.idx[away])))
+        pair_scores[pair] = max(score, pair_scores.get(pair, 0))
+    threshold = round(float(config["hit_threshold"]) * 10)
+    hit_pairs = [pair for pair, score in pair_scores.items() if score > threshold]
+    round_hits = [
+        sum(model.meet_lit(left, right, round_index) for left, right in hit_pairs)
+        for round_index in range(inst.L)
+    ]
+    calm_rounds = min(int(config["calm_rounds"]), inst.L)
+    showcase_rounds = set(inst.showcase_rounds)
+    for round_index in range(calm_rounds):
+        if round_index + 1 not in showcase_rounds:
+            model.m.Add(round_hits[round_index] <= int(config["calm_max_hits"]))
+    return round_hits, hit_pairs
+
+
 def add_schedule_objective(model, prepared: dict, break_limit: int | None = None) -> None:
     """Balance hits and reward high-stakes fixtures in the final rounds of each season."""
     inst = model.inst
@@ -132,17 +161,15 @@ def add_schedule_objective(model, prepared: dict, break_limit: int | None = None
             continue
         pair = tuple(sorted((model.idx[home], model.idx[away])))
         pair_scores[pair] = max(score, pair_scores.get(pair, 0))
-    threshold = round(float(config["hit_threshold"]) * 10)
-    hit_pairs = [pair for pair, score in pair_scores.items() if score > threshold]
-    round_hits = [
-        sum(model.meet_lit(left, right, round_index) for left, right in hit_pairs)
-        for round_index in range(inst.L)
-    ]
+    round_hits, hit_pairs = add_calm_round_constraints(model, prepared)
     total_hits = len(hit_pairs)
+    calm_rounds = min(int(config["calm_rounds"]), inst.L)
+
     deviations = []
-    for round_index, count in enumerate(round_hits):
+    for round_index in range(calm_rounds, inst.L):
+        count = round_hits[round_index]
         deviation = model.m.NewIntVar(0, inst.L * max(1, total_hits), f"hit_deviation_{round_index}")
-        model.m.AddAbsEquality(deviation, inst.L * count - total_hits)
+        model.m.AddAbsEquality(deviation, (inst.L - calm_rounds) * count - total_hits)
         deviations.append(deviation)
 
     objective = -int(config["hit_balance_weight"]) * sum(deviations)

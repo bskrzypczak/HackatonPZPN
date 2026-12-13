@@ -16,6 +16,7 @@ from .instance import Inst, parse
 from .lns import lns_changes
 from .model import Model
 from .patterns import applicable as patterns_applicable, fit_mirrored_patterns, fit_patterns, twin_model
+from .pro_objectives import add_calm_round_constraints
 from .search import Saver, solver_params, write_json_atomic, write_schedule
 from .calendar import apply_calendar_to_result
 from .calendar import build_calendar_plan
@@ -134,9 +135,11 @@ def _run_schedule(
         pro_enabled = mode == "pro" and teams_data is not None
         if pro_enabled:
             mod = Model(inst, use_assumptions=False, soft=soft, objective="breaks", pro_data=teams_data)
+            add_calm_round_constraints(mod, mod.pro_prepared)
             # skrót: wzory dom/wyjazd z metody kołowej dają w sezonie lustrzanym minimum 3n - 6 przerw
             mirrored = fit_mirrored_patterns(inst, time.time() + remaining * 0.15,
-                                             log=(lambda s: print(s, file=sys.stderr)) if log else None)
+                                             log=(lambda s: print(s, file=sys.stderr)) if log else None,
+                                             pro_data=teams_data)
             if mirrored:
                 for key, var in mod.x.items():
                     mod.m.AddHint(var, 1 if key in mirrored else 0)

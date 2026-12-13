@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from math import asin, cos, radians, sin, sqrt
+from math import asin, ceil, cos, radians, sin, sqrt
 
 from ortools.sat.python import cp_model
 
@@ -62,6 +62,29 @@ def assign_referees(
     referees = referees_data.get("referees", [])
     if not referees:
         raise RefereeAssignmentError("Plik --referees nie zawiera żadnego sędziego.")
+    rest_window = int(referees_data.get("referee_rest_window", 4))
+    max_in_window = int(referees_data.get("referee_max_in_window", 3))
+    if rest_window < 1 or max_in_window < 1 or max_in_window > rest_window:
+        raise RefereeAssignmentError(
+            "Limity odpoczynku sędziów są nieprawidłowe: referee_max_in_window "
+            "musi być z zakresu 1–referee_rest_window."
+        )
+    default_max_matches = ceil(1.3 * len(matches) / len(referees))
+    max_matches_by_referee = [
+        int(referee.get("max_matches", default_max_matches))
+        for referee in referees
+    ]
+    if sum(max_matches_by_referee) < len(matches):
+        distinct_limits = set(max_matches_by_referee)
+        if len(distinct_limits) == 1:
+            limit = next(iter(distinct_limits))
+            raise RefereeAssignmentError(
+                f"Za mało sędziów przy limicie {limit} meczów na sezon."
+            )
+        raise RefereeAssignmentError(
+            "Za mało sędziów przy podanych limitach meczów na sezon "
+            f"(łączna liczba dostępnych miejsc: {sum(max_matches_by_referee)})."
+        )
 
     teams = {team["name"]: team for team in teams_data.get("teams", [])}
     unavailable_dates = any(referee.get("unavailable") for referee in referees)
@@ -89,6 +112,7 @@ def assign_referees(
     assignment = {}
     candidates_by_match: dict[int, list[int]] = defaultdict(list)
     referees_by_round: dict[tuple[int, int], list] = defaultdict(list)
+    assignments_by_referee: dict[int, list] = defaultdict(list)
     distance_by_assignment = {}
     quality_by_assignment = {}
 
@@ -111,6 +135,7 @@ def assign_referees(
             assignment[(match_index, referee_index)] = variable
             candidates_by_match[match_index].append(referee_index)
             referees_by_round[(match["round"], referee_index)].append(variable)
+            assignments_by_referee[referee_index].append(variable)
             distance_by_assignment[(match_index, referee_index)] = _distance_km(
                 referee, home
             )
@@ -130,6 +155,21 @@ def assign_referees(
 
     for variables in referees_by_round.values():
         model.AddAtMostOne(variables)
+
+    for referee_index, limit in enumerate(max_matches_by_referee):
+        model.Add(sum(assignments_by_referee[referee_index]) <= limit)
+
+    last_round = max(match["round"] for match in matches)
+    for referee_index in range(len(referees)):
+        for first_round in range(1, last_round - rest_window + 2):
+            in_window = [
+                assignment[(match_index, referee_index)]
+                for match_index, match in enumerate(matches)
+                if first_round <= match["round"] < first_round + rest_window
+                and (match_index, referee_index) in assignment
+            ]
+            if in_window:
+                model.Add(sum(in_window) <= max_in_window)
 
     for first_index, first_match in enumerate(matches):
         first_teams = {first_match["home"], first_match["away"]}

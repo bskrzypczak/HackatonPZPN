@@ -52,6 +52,8 @@ Plik konkursowy (`--input`) się nie zmienia.
     "stakes_bonus": 10,
     "hit_threshold": 70,
     "hit_balance_weight": 1,
+    "calm_rounds": 2,
+    "calm_max_hits": 0,
     "stakes_rounds": 4,
     "wish_weight": 5,
     "showcase_weight": 5,
@@ -82,6 +84,7 @@ Plik konkursowy (`--input`) się nie zmienia.
 | `attractiveness.derby_bonus`, `stakes_bonus` | punkty dodawane za derby oraz parę klubów walczących o ten sam cel |
 | `attractiveness.hit_threshold` | wynik **powyżej** progu oznacza hit |
 | `attractiveness.hit_balance_weight` | kara za odchylenie liczby hitów w kolejce od średniej |
+| `attractiveness.calm_rounds`, `calm_max_hits` | limit hitów w pierwszych kolejkach; kolejka pokazowa jest z niego wyłączona. Domyślne 2 kolejki dotyczą pełnej ligi 18-zespołowej; w mniejszych ligach stare dane bez `calm_rounds` zachowują dotychczasowe zachowanie. Runda rewanżowa powtarza spokojne pary w kolejkach 18 i 19. |
 | `attractiveness.stakes_rounds` | liczba końcowych kolejek (3–5) dla miękkiego celu meczów o stawkę |
 | `attractiveness.wish_weight`, `showcase_weight` | wagi miękkich życzeń gospodarza i lokalnych kolejek pokazowych |
 | `attractiveness.break_slack` | maksymalna liczba dodatkowych przerw względem najlepszego wyniku z pierwszego kroku (0–2) |
@@ -95,9 +98,11 @@ Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mo
 
 ```json
 {
+  "referee_rest_window": 4,
+  "referee_max_in_window": 3,
   "referees": [
     {"id": "R01", "name": "Adam Wierzbicki", "city": "Płock", "lat": 52.546, "lon": 19.706,
-     "rating": 96, "unavailable": ["2026-10-11"]}
+     "rating": 96, "max_matches": 20, "unavailable": ["2026-10-11"]}
   ]
 }
 ```
@@ -107,7 +112,13 @@ Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mo
 | `id`, `name` | identyfikator i imię i nazwisko (sędziowie fikcyjni) |
 | `city`, `lat`, `lon` | miasto sędziego: nie sędziuje drużyn ze swojego miasta, a odległość liczymy do stadionu |
 | `rating` | ocena 0–100: najlepsi dostają najważniejsze mecze |
+| `max_matches` | opcjonalny twardy limit meczów sędziego w sezonie; domyślnie `ceil(1.3 × liczba_meczów / liczba_sędziów)` |
 | `unavailable` | dni, w których sędzia jest niedostępny |
+| `referee_rest_window`, `referee_max_in_window` | maksymalna liczba meczów sędziego w każdym oknie kolejnych kolejek; domyślnie 3 mecze na 4 kolejki |
+
+W przykładowym zestawie sześciu najwyżej ocenionych sędziów ma limit 16, a pozostali limit 15
+(razem 306 miejsc na 306 meczów), aby wymusić równomierną obsadę; po pominięciu `max_matches`
+obowiązuje wyliczony domyślny limit 20.
 
 ## `calendar.json`
 
@@ -121,7 +132,9 @@ Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mo
   "public_holidays": [{"date": "2026-11-01", "name": "Wszystkich Świętych", "avoid": true}],
   "local_events": [
     {"date": "2026-12-04", "team": "Górnik Zabrze", "wish": "home", "name": "Barbórka"},
-    {"date": "2027-04-03", "wish": "showcase", "name": "100 lat ligowej piłki w Polsce"}
+    {"date": "2027-04-03", "wish": "showcase", "name": "100 lat ligowej piłki w Polsce"},
+    {"date": "2027-05-15", "city": "Warszawa", "type": "concert", "wish": "no_home",
+     "name": "Koncert stadionowy (przykład)"}
   ]
 }
 ```
@@ -134,7 +147,13 @@ Premie są dodawane na końcu, a wynik ograniczany do 0–100. Składniki wag mo
 | `national_team_windows` | przerwy na mecze reprezentacji |
 | `european_dates` | dni meczów pucharowych: `UCL` (Liga Mistrzów), `UEL` (Liga Europy), `UECL` (Liga Konferencji), z etapem rozgrywek |
 | `public_holidays` | święta; `avoid: true` = lepiej wtedy nie grać |
-| `local_events` | lokalne okazje: `wish: "home"` – drużyna chce grać u siebie, `wish: "showcase"` – kolejka z hitami |
+| `local_events` | lokalne okazje: `wish: "home"` – drużyna chce grać u siebie, `wish: "showcase"` – kolejka z hitami, `wish: "no_home"` – nie grać u siebie w tym mieście i dniu (wymaga `city`) |
+| `foreign_matches` | statyczne mecze zagraniczne: rozgrywki, gospodarze, goście, data, godzina polska i `confirmed`; nakładające się hity są miękko karane, a nieuniknione kolizje raportowane |
+
+Wpisy koncertowe w przykładowym `calendar.json` są fikcyjnymi zdarzeniami testowymi, a nie prawdziwymi
+koncertami ani nazwami artystów. Jeśli przez wydarzenie `no_home` wszystkie inne sloty odpadają,
+solver zachowuje dostępny slot i dodaje ostrzeżenie. `foreign_matches` to statyczne pozycje demonstracyjne;
+godziny są podane w czasie polskim, a `confirmed: false` oznacza godzinę szacunkową.
 
 ## `timeslots.json`
 

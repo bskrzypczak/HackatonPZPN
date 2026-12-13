@@ -131,3 +131,53 @@ def test_assignment_requires_calendar_dates_for_unavailability():
             _teams("AB"),
             {"referees": [_referee("R1", "Elsewhere", unavailable=["2026-08-01"])]},
         )
+
+
+def test_assignment_respects_season_caps_and_rest_windows():
+    matches = [
+        {"round": round_number, "home": f"H{round_number}", "away": f"A{round_number}"}
+        for round_number in range(1, 9)
+    ]
+    referees = {
+        "referees": [
+            {**_referee("R1", "Elsewhere", rating=99), "max_matches": 4},
+            {**_referee("R2", "Elsewhere", rating=70), "max_matches": 4},
+        ],
+        "referee_rest_window": 4,
+        "referee_max_in_window": 3,
+    }
+
+    assigned = assign_referees(
+        {"status": "FEASIBLE", "matches": matches},
+        _teams([name for i in range(1, 9) for name in (f"H{i}", f"A{i}")]),
+        referees,
+    )
+    assigned_rounds = {
+        referee["id"]: [
+            match["round"] for match in assigned["matches"]
+            if match["referee"] == referee["id"]
+        ]
+        for referee in referees["referees"]
+    }
+
+    assert all(len(rounds) <= 4 for rounds in assigned_rounds.values())
+    assert all(
+        sum(first <= round_number < first + 4 for round_number in rounds) <= 3
+        for rounds in assigned_rounds.values()
+        for first in range(1, 6)
+    )
+
+
+def test_assignment_reports_insufficient_season_capacity():
+    with pytest.raises(RefereeAssignmentError, match="Za mało sędziów przy limicie 1"):
+        assign_referees(
+            {
+                "status": "FEASIBLE",
+                "matches": [
+                    {"round": 1, "home": "A", "away": "B"},
+                    {"round": 2, "home": "C", "away": "D"},
+                ],
+            },
+            _teams("ABCD"),
+            {"referees": [{**_referee("R1", "Elsewhere"), "max_matches": 1}]},
+        )

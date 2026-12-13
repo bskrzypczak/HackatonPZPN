@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from ortools.sat.python import cp_model
 
-from .pro_objectives import attractiveness, prepare_pro_objectives
+from .pro_objectives import DEFAULT_ATTRACTIVENESS, attractiveness, prepare_pro_objectives
 
 
 _DAY_INDEX = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
@@ -76,6 +76,10 @@ def _matches_teams(teams_data: dict | None) -> dict[str, dict]:
     return {team["name"]: team for team in (teams_data or {}).get("teams", [])}
 
 
+def _city_key(value: str) -> str:
+    return value.strip().casefold()
+
+
 def _european_competition_codes(team: dict) -> set[str]:
     name = str(team.get("europe_competition", "")).casefold()
     if "konferenc" in name or "conference" in name or "uecl" in name:
@@ -93,6 +97,21 @@ def _is_european_rest_violation(match_date: date, european_dates: list[date]) ->
         or (fixture.weekday() in (1, 2) and 0 <= (fixture - match_date).days < 3)
         for fixture in european_dates
     )
+
+
+def _foreign_match_collisions(match_date: date, match_time: str, foreign_matches: list[dict]) -> list[dict]:
+    match_minutes = int(match_time[:2]) * 60 + int(match_time[3:])
+    collisions = []
+    for fixture in foreign_matches:
+        if fixture.get("date") != match_date.isoformat():
+            continue
+        fixture_time = fixture.get("time")
+        if not isinstance(fixture_time, str) or len(fixture_time) != 5:
+            continue
+        fixture_minutes = int(fixture_time[:2]) * 60 + int(fixture_time[3:])
+        if abs(match_minutes - fixture_minutes) < 120:
+            collisions.append(fixture)
+    return collisions
 
 
 def assign_match_slots(result: dict, teams_data, calendar, timeslots: dict, *, time_limit: float = 5.0) -> dict:
@@ -159,6 +178,13 @@ def _assign_match_slots(
         for item in (calendar or {}).get("public_holidays", [])
         if item.get("avoid", False)
     }
+    no_home_events_by_date: dict[date, list[dict]] = defaultdict(list)
+    for event in (calendar or {}).get("local_events", []):
+        if event.get("wish") == "no_home" and event.get("city"):
+            no_home_events_by_date[date.fromisoformat(event["date"])].append(event)
+    foreign_matches_by_date: dict[date, list[dict]] = defaultdict(list)
+    for fixture in (calendar or {}).get("foreign_matches", []):
+        foreign_matches_by_date[date.fromisoformat(fixture["date"])].append(fixture)
     winter_months = set(timeslots.get("winter_months", []))
     # ostatnie kolejki: mecze drużyn walczących o mistrzostwo lub utrzymanie o jednej godzinie
     final_count = int(timeslots.get("final_rounds_simultaneous", 0) or 0)
@@ -181,9 +207,20 @@ def _assign_match_slots(
     constraints_by_slot: dict[tuple[object, int], list] = defaultdict(list)
     risky_city_candidates: dict[tuple[object, str], list] = defaultdict(list)
     holiday_assignments = []
+    foreign_collision_assignments = []
+    score_by_fixture = [
+        attractiveness(prepared, match["home"], match["away"])
+        for match in matches
+    ] if prepared else [50.0] * len(matches)
+    hit_threshold = (
+        prepared["config"]["hit_threshold"] if prepared else DEFAULT_ATTRACTIVENESS["hit_threshold"]
+    )
 
     for match_index, match in enumerate(matches):
         home, away = match["home"], match["away"]
+        home_data = team_data.get(home, {})
+        event_blocked_slots = []
+        eligible_slots = []
         for slot_index, slot in enumerate(slots):
             if slot["day"] not in _DAY_INDEX:
                 continue
@@ -207,11 +244,42 @@ def _assign_match_slots(
                 and slot["time"] >= home_data["evening_from"]
             ):
                 continue
+            conflicting_event = next(
+                (
+                    event for event in no_home_events_by_date.get(actual_date, [])
+                    if _city_key(event["city"]) == _city_key(home_data.get("city", ""))
+                ),
+                None,
+            )
+            if conflicting_event:
+                event_blocked_slots.append((slot_index, actual_date, conflicting_event))
+                continue
+            eligible_slots.append((slot_index, actual_date))
+
+        if not eligible_slots and event_blocked_slots:
+            eligible_slots = [(slot_index, actual_date) for slot_index, actual_date, _ in event_blocked_slots]
+            event = event_blocked_slots[0][2]
+            result.setdefault("warnings", []).append(
+                f"Mecz {home}–{away} w dniu wydarzenia w mieście {event['city']}."
+            )
+
+        for slot_index, actual_date in eligible_slots:
+            slot = slots[slot_index]
             variable = model.NewBoolVar(f"match_{match_index}_slot_{slot_index}")
             assignment[(match_index, slot_index)] = variable
             candidates_by_match[match_index].append((slot_index, actual_date))
             if actual_date in avoided_holidays:
                 holiday_assignments.append(variable)
+            if (
+                actual_date is not None
+                and score_by_fixture[match_index] >= hit_threshold
+                and _foreign_match_collisions(
+                    actual_date,
+                    slot["time"],
+                    foreign_matches_by_date.get(actual_date, []),
+                )
+            ):
+                foreign_collision_assignments.append(variable)
             if match_index in shared_slot_matches:
                 continue  # wspólny slot: pojemność i limit miasta nie dotyczą (decyzja ligi)
             slot_day = actual_date if actual_date is not None else ("round", match["round"])
@@ -294,19 +362,17 @@ def _assign_match_slots(
         raise TimeslotAssignmentError("Nie znaleziono wykonalnego przydziału slotów w dostępnym limicie czasu.")
     min_reserves = sum(solver.Value(variable) for variable in reserve_assignments)
     model.Add(sum(reserve_assignments) == min_reserves)
-    if prepared:
-        score_by_fixture = [
-            attractiveness(prepared, match["home"], match["away"])
-            for match in matches
-        ]
-    else:
-        score_by_fixture = [50.0] * len(matches)
     total_attractiveness = sum(
         int(round(score_by_fixture[match_index] * 10)) * slots[slot_index]["value"] * variable
         for (match_index, slot_index), variable in assignment.items()
     )
     holiday_penalty = len(matches) * 3000 + 1
-    model.Maximize(total_attractiveness - holiday_penalty * sum(holiday_assignments))
+    foreign_match_penalty = len(matches) * 3000 + 1
+    model.Maximize(
+        total_attractiveness
+        - holiday_penalty * sum(holiday_assignments)
+        - foreign_match_penalty * sum(foreign_collision_assignments)
+    )
     solver.parameters.max_time_in_seconds = max(0.1, time_limit * 0.65)
     status = solver.Solve(model)
     if status == cp_model.INFEASIBLE:
@@ -326,6 +392,33 @@ def _assign_match_slots(
         match["time"] = slot["time"]
         match["slot"] = f"{slot['day']} {slot['time']}"
         match["slot_value"] = slot.get("value", 0)
+        if score_by_fixture[match_index] >= hit_threshold and actual_date is not None:
+            collisions = _foreign_match_collisions(
+                actual_date,
+                slot["time"],
+                foreign_matches_by_date.get(actual_date, []),
+            )
+            if collisions:
+                match["foreign_match_conflicts"] = [
+                    {
+                        "competition": fixture["competition"],
+                        "home": fixture["home"],
+                        "away": fixture["away"],
+                        "date": fixture["date"],
+                        "time": fixture["time"],
+                        "confirmed": fixture["confirmed"],
+                    }
+                    for fixture in collisions
+                ]
+                for fixture in collisions:
+                    estimate_note = "" if fixture["confirmed"] else " (godzina szacunkowa)"
+                    warning = (
+                        f"Hit {match['home']}–{match['away']} o {slot['time']} nakłada się na "
+                        f"{fixture['competition']}: {fixture['home']}–{fixture['away']} "
+                        f"({fixture['date']} {fixture['time']}{estimate_note})."
+                    )
+                    if warning not in result.setdefault("warnings", []):
+                        result["warnings"].append(warning)
 
     if calendar is None and winter_months and any(
         team.get("floodlights") is False for team in team_data.values()

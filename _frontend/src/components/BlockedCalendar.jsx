@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { EVENT_TYPES, MONTH_NAMES, WEEKDAY_SHORT, buildEventIndex, seasonMonths } from '../utils/calendar.js';
 import { IconBlock, IconGlobe, IconPin, IconSnow, IconStar, IconTrophy } from './Icons.jsx';
 
-const ICONS = { win: IconSnow, fifa: IconGlobe, cup: IconTrophy, hol: IconStar, loc: IconPin, custom: IconBlock };
+const ICONS = { win: IconSnow, fifa: IconGlobe, cup: IconTrophy, hol: IconStar, loc: IconPin, foreign: IconGlobe, custom: IconBlock };
 
 /** Widok miesiąca z wydarzeniami z calendar.json. Klik w dzień blokuje go/odblokowuje (customBlocked). */
 export default function BlockedCalendar({ calendar, customBlocked, onToggleDay }) {

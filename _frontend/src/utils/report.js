@@ -5,12 +5,123 @@
 export const HIT_THRESHOLD = 70;
 const EARTH_KM = 6371;
 
-function distanceKm(a, b) {
-  if (![a?.lat, a?.lon, b?.lat, b?.lon].every((v) => typeof v === 'number')) return null;
+function oneWayDistanceKm(a, b) {
+  if (![a?.lat, a?.lon, b?.lat, b?.lon].every(Number.isFinite)) return null;
   const rad = (d) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_KM * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+function distanceKm(a, b) {
+  const oneWay = oneWayDistanceKm(a, b);
+  return oneWay == null ? null : 2 * oneWay;
+}
+
+function shiftTime(time, offset) {
+  if (!/^\d{2}:\d{2}$/.test(time || '')) return null;
+  const [hours, minutes] = time.split(':').map(Number);
+  const total = hours * 60 + minutes + offset;
+  const dayOffset = Math.floor(total / 1440);
+  const normalized = ((total % 1440) + 1440) % 1440;
+  const label = `${String(Math.floor(normalized / 60)).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`;
+  if (dayOffset > 0) return `${label} (+${dayOffset} dzień)`;
+  if (dayOffset < 0) return `${label} (${dayOffset} dzień)`;
+  return label;
+}
+
+function averageAttendance(team) {
+  if (Number.isFinite(team?.attendance_2026_27_so_far)) return team.attendance_2026_27_so_far;
+  const values = Object.values(team?.attendance || {}).filter(Number.isFinite);
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+function estimateAwayFans(home, away) {
+  const capacity = home?.capacity;
+  const attendance = averageAttendance(away);
+  if (!Number.isFinite(capacity) || attendance == null) return null;
+  return Math.floor(Math.min(0.05 * capacity, 0.1 * attendance) / 50 + 0.5) * 50;
+}
+
+function transportRow(match, home, away, config) {
+  const kickoff = match.time;
+  const notes = [...config.notes];
+  if (!match.date) notes.push('Brak daty meczu.');
+  if (!shiftTime(kickoff, 0)) notes.push('Brak poprawnej godziny meczu; nie wyliczono okien transportu.');
+  if (!home?.stadium) notes.push('Brak stadionu gospodarza w danych drużyn.');
+  const estimate = estimateAwayFans(home, away);
+  if (estimate == null) notes.push('Brak pojemności stadionu gospodarza lub danych frekwencji gości do oszacowania liczby kibiców.');
+  const shifted = (offset) => shiftTime(kickoff, offset);
+  const window = (start, end) => {
+    const first = shifted(start), last = shifted(end);
+    return first && last ? `${first}–${last}` : null;
+  };
+  if (config.kind === 'pociąg') notes.push('Godziny konkretnych kursów do potwierdzenia w rozkładzie PKP Intercity.');
+  return {
+    adresat: config.recipient,
+    rodzaj: config.kind,
+    data: match.date || null,
+    mecz: `${match.home || ''} – ${match.away || ''}`,
+    stadion: home?.stadium || null,
+    godzina_meczu: kickoff || null,
+    skad: config.origin,
+    dokad: config.destination,
+    przyjazd_najpozniej: shifted(config.arrival),
+    powrot_najwczesniej: shifted(config.return),
+    kursy_od: config.outbound ? window(...config.outbound) : null,
+    kursy_do: config.inbound ? window(...config.inbound) : null,
+    szacowana_liczba_kibicow_gosci: estimate,
+    uwagi: [...new Set(notes)].join('; '),
+  };
+}
+
+export function buildTransportRequests(result) {
+  if (Array.isArray(result?.reports?.transport_requests)) return result.reports.transport_requests;
+  const matches = result?.matches || [];
+  const teams = Object.fromEntries((result?.payload?.teams?.teams || []).map((team) => [team.name, team]));
+  const threshold = result?.payload?.teams?.attractiveness?.hit_threshold
+    ?? result?.reports?.hit_threshold
+    ?? HIT_THRESHOLD;
+  const rows = [];
+  matches.forEach((match) => {
+    if (!Number.isFinite(match.attractiveness) || match.attractiveness < threshold) return;
+    const home = teams[match.home] || {};
+    const away = teams[match.away] || {};
+    const homeCity = home.city || '';
+    const awayCity = away.city || '';
+    const sameCity = Boolean(homeCity && awayCity)
+      && homeCity.trim().toLocaleLowerCase('pl-PL') === awayCity.trim().toLocaleLowerCase('pl-PL');
+    const distance = oneWayDistanceKm(away, home);
+    const commonNotes = [];
+    if (!homeCity) commonNotes.push('Brak miasta gospodarza w danych drużyn.');
+    if (!awayCity) commonNotes.push('Brak miasta gości w danych drużyn.');
+
+    if (!sameCity && (distance == null || distance >= 50)) {
+      const trainNotes = [...commonNotes];
+      if (distance == null) trainNotes.push('Nie sprawdzono progu 50 km: brak współrzędnych stadionów.');
+      rows.push(transportRow(match, home, away, {
+        kind: 'pociąg',
+        recipient: 'PKP Intercity',
+        origin: awayCity,
+        destination: homeCity,
+        arrival: -150,
+        return: 150,
+        notes: trainNotes,
+      }));
+    }
+    rows.push(transportRow(match, home, away, {
+      kind: 'autobus',
+      recipient: `Komunikacja miejska ${homeCity}`.trim(),
+      origin: `Dworzec kolejowy ${homeCity}`.trim(),
+      destination: home.stadium || '',
+      arrival: -30,
+      return: 110,
+      outbound: [-120, -30],
+      inbound: [110, 170],
+      notes: commonNotes,
+    }));
+  });
+  return rows;
 }
 
 function countBreaks(pattern) {
@@ -19,13 +130,35 @@ function countBreaks(pattern) {
   return b;
 }
 
+function refereeStreaks(matches) {
+  const roundsByReferee = {};
+  matches.forEach((match) => {
+    if (!match.referee || !Number.isInteger(match.round)) return;
+    const id = typeof match.referee === 'object' ? match.referee.id : match.referee;
+    if (!id) return;
+    (roundsByReferee[id] = roundsByReferee[id] || []).push(match.round);
+  });
+  return Object.fromEntries(Object.entries(roundsByReferee).map(([id, rounds]) => {
+    const uniqueRounds = [...new Set(rounds)].sort((a, b) => a - b);
+    let longest = 0, current = 0, previous = null;
+    uniqueRounds.forEach((round) => {
+      current = round === previous + 1 ? current + 1 : 1;
+      longest = Math.max(longest, current);
+      previous = round;
+    });
+    return [id, longest];
+  }));
+}
+
 export function buildReport(result) {
   const matches = result?.matches || [];
   const payload = result?.payload || {};
   const backend = result?.reports || {};
+  const transportRequests = Array.isArray(backend.transport_requests) ? backend.transport_requests : null;
   const rounds = Math.max(0, ...matches.map((m) => m.round));
   const teamInfo = Object.fromEntries((payload.teams?.teams || []).map((t) => [t.name, t]));
   const refInfo = Object.fromEntries((payload.referees?.referees || []).map((r) => [r.id, r]));
+  const streaksByReferee = refereeStreaks(matches);
   const names = [...new Set(matches.flatMap((m) => [m.home, m.away]))].sort((a, b) => a.localeCompare(b, 'pl'));
 
   // --- hity na kolejkę
@@ -61,7 +194,10 @@ export function buildReport(result) {
 
   // --- sędziowie
   let referees = null;
-  if (backend.referees?.length) referees = backend.referees.map((r) => ({ ...r }));
+  if (backend.referees?.length) referees = backend.referees.map((r) => ({
+    ...r,
+    longestStreak: streaksByReferee[r.id] || 0,
+  }));
   else if (matches.some((m) => m.referee)) {
     const acc = {};
     matches.forEach((m) => {
@@ -73,7 +209,11 @@ export function buildReport(result) {
       const d = distanceKm(refInfo[id], teamInfo[m.home]);
       if (d == null) r.complete = false; else r.travel_km += 2 * d;
     });
-    referees = Object.values(acc).map((r) => ({ ...r, travel_km: r.complete ? Math.round(r.travel_km) : null }));
+    referees = Object.values(acc).map((r) => ({
+      ...r,
+      travel_km: r.complete ? Math.round(r.travel_km) : null,
+      longestStreak: streaksByReferee[r.id] || 0,
+    }));
   }
   if (referees) referees.sort((a, b) => b.matches - a.matches || String(a.name).localeCompare(String(b.name), 'pl'));
 
@@ -85,6 +225,7 @@ export function buildReport(result) {
   const kms = teams.map((t) => t.km).filter((k) => k != null);
   return {
     rounds, threshold, hits, teams, referees,
+    transportRequests,
     summary: {
       teams: n,
       matches: matches.length,

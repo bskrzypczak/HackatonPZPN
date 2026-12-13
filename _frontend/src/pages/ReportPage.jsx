@@ -4,6 +4,7 @@ import Crest from '../components/Crest.jsx';
 import { COMPETITIONS, useAppState } from '../state/AppState.jsx';
 import { navigate } from '../state/router.js';
 import { buildReport } from '../utils/report.js';
+import { exportTransportRequestsCsv } from '../utils/export.js';
 
 const fmt = (n, d = 0) => (n == null ? '–' : n.toLocaleString('pl-PL', { maximumFractionDigits: d, minimumFractionDigits: d }));
 
@@ -24,6 +25,7 @@ export default function ReportPage() {
   const comp = COMPETITIONS.find((c) => c.id === result.payload?.competition);
   const title = result.planName || `${comp?.name || 'Terminarz'} ${comp?.season || ''}`.trim();
   const s = report.summary;
+  const hasTransportRequests = Array.isArray(result.reports?.transport_requests);
 
   return (
     <>
@@ -36,7 +38,15 @@ export default function ReportPage() {
             <h1 style={{ fontSize: 38, lineHeight: 1.1 }}>{title}</h1>
             <span style={{ fontSize: 14, color: 'var(--muted)' }}>{s.teams} drużyn, {report.rounds} kolejek, {s.matches} meczów. Wygenerowano {new Date().toLocaleDateString('pl-PL')}.</span>
           </div>
-          <button type="button" className="btn btn-primary no-print" onClick={() => window.print()}>Pobierz raport (PDF)</button>
+          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <span title={hasTransportRequests ? undefined : 'Wygeneruj plan ponownie'}>
+              <button type="button" className="btn btn-outline" disabled={!hasTransportRequests}
+                onClick={() => exportTransportRequestsCsv(result, title)}>
+                Pobierz prośby transportowe (CSV)
+              </button>
+            </span>
+            <button type="button" className="btn btn-primary" onClick={() => window.print()}>Pobierz raport (PDF)</button>
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
@@ -202,11 +212,12 @@ function RefereesTable({ referees }) {
     <div style={{ overflowX: 'auto' }}>
       <table className="rtable">
         <thead><tr>
-          {th('name', 'Sędzia', 'left', '34%')}
-          {th('city', 'Miasto', 'left', '24%')}
-          {th('matches', 'Mecze', 'right', '14%')}
-          {th('travel_km', 'Kilometry', 'right', '14%')}
-          {th('perMatch', 'Km na mecz', 'right', '14%')}
+          {th('name', 'Sędzia', 'left', '24%')}
+          {th('city', 'Miasto', 'left', '20%')}
+          {th('matches', 'Mecze', 'right', '12%')}
+          {th('longestStreak', 'Najdłuższa seria', 'right', '18%')}
+          {th('travel_km', 'Kilometry', 'right', '13%')}
+          {th('perMatch', 'Km na mecz', 'right', '13%')}
         </tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -214,6 +225,7 @@ function RefereesTable({ referees }) {
               <th scope="row">{r.name}</th>
               <td>{r.city}</td>
               <td style={{ textAlign: 'right' }}>{r.matches}</td>
+              <td style={{ textAlign: 'right' }}>{r.longestStreak}</td>
               <td style={{ textAlign: 'right' }}>{fmt(r.travel_km)}</td>
               <td style={{ textAlign: 'right' }}>{fmt(r.perMatch)}</td>
             </tr>

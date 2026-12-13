@@ -1,4 +1,6 @@
 {
+  "referee_rest_window": 4,
+  "referee_max_in_window": 3,
   "referees": [
     {
       "id": "R01",
@@ -7,7 +9,8 @@
       "lat": 52.546,
       "lon": 19.706,
       "rating": 96,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 16
     },
     {
       "id": "R02",
@@ -18,7 +21,8 @@
       "rating": 92,
       "unavailable": [
         "2026-10-11"
-      ]
+      ],
+      "max_matches": 16
     },
     {
       "id": "R03",
@@ -27,7 +31,8 @@
       "lat": 50.062,
       "lon": 19.937,
       "rating": 90,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 16
     },
     {
       "id": "R04",
@@ -38,7 +43,8 @@
       "rating": 88,
       "unavailable": [
         "2027-03-28"
-      ]
+      ],
+      "max_matches": 16
     },
     {
       "id": "R05",
@@ -47,7 +53,8 @@
       "lat": 51.108,
       "lon": 17.038,
       "rating": 87,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 16
     },
     {
       "id": "R06",
@@ -56,7 +63,8 @@
       "lat": 54.352,
       "lon": 18.646,
       "rating": 85,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 16
     },
     {
       "id": "R07",
@@ -67,7 +75,8 @@
       "rating": 84,
       "unavailable": [
         "2026-09-20"
-      ]
+      ],
+      "max_matches": 15
     },
     {
       "id": "R08",
@@ -76,7 +85,8 @@
       "lat": 50.264,
       "lon": 19.023,
       "rating": 83,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R09",
@@ -85,7 +95,8 @@
       "lat": 53.428,
       "lon": 14.553,
       "rating": 81,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R10",
@@ -94,7 +105,8 @@
       "lat": 51.246,
       "lon": 22.568,
       "rating": 80,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R11",
@@ -105,7 +117,8 @@
       "rating": 78,
       "unavailable": [
         "2027-04-18"
-      ]
+      ],
+      "max_matches": 15
     },
     {
       "id": "R12",
@@ -114,7 +127,8 @@
       "lat": 50.041,
       "lon": 21.999,
       "rating": 77,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R13",
@@ -123,7 +137,8 @@
       "lat": 53.123,
       "lon": 18.008,
       "rating": 76,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R14",
@@ -132,7 +147,8 @@
       "lat": 53.778,
       "lon": 20.48,
       "rating": 74,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R15",
@@ -143,7 +159,8 @@
       "rating": 73,
       "unavailable": [
         "2026-11-08"
-      ]
+      ],
+      "max_matches": 15
     },
     {
       "id": "R16",
@@ -152,7 +169,8 @@
       "lat": 53.014,
       "lon": 18.598,
       "rating": 71,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R17",
@@ -161,7 +179,8 @@
       "lat": 50.675,
       "lon": 17.921,
       "rating": 69,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R18",
@@ -170,7 +189,8 @@
       "lat": 51.935,
       "lon": 15.506,
       "rating": 67,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R19",
@@ -179,7 +199,8 @@
       "lat": 51.403,
       "lon": 21.147,
       "rating": 65,
-      "unavailable": []
+      "unavailable": [],
+      "max_matches": 15
     },
     {
       "id": "R20",
@@ -190,7 +211,8 @@
       "rating": 62,
       "unavailable": [
         "2026-08-16"
-      ]
+      ],
+      "max_matches": 15
     }
   ]
 }

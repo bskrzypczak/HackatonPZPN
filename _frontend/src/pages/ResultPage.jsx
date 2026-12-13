@@ -10,7 +10,7 @@ import { useGenerator } from '../state/useGenerator.js';
 import { navigate } from '../state/router.js';
 import { formatDate, formatDayLong, MONTH_GEN, parseIso, WEEKDAY_NAMES, WEEKDAY_SHORT, weekdayIndex } from '../utils/calendar.js';
 import { timeToHours } from '../utils/timeslots.js';
-import { exportCsv, exportIcal, exportJson, exportPdf } from '../utils/export.js';
+import { exportCsv, exportIcal, exportJson, exportPdf, exportTransportRequestsCsv } from '../utils/export.js';
 
 const HOUR = 44;
 const HIT = 70; // próg „hitu” – jak domyślny próg atrakcyjności w backendzie
@@ -255,6 +255,13 @@ function DetailPanel({ sel, round, onSelect }) {
         {m.referee && <Detail label="Sędzia">{m.referee.name || m.referee.id}{m.referee.city ? ` (${m.referee.city})` : ''}</Detail>}
         {m.attractiveness != null && <Detail label="Atrakcyjność">{Math.round(m.attractiveness)}/100</Detail>}
         {m.slot_value != null && <Detail label="Termin">{m.slot_value === 0 ? 'Rezerwowy' : ['', 'Niski', 'Średni', 'Top'][m.slot_value]}</Detail>}
+        {m.foreign_match_conflicts?.length > 0 && (
+          <Detail label="Nakładanie z meczem zagranicznym">
+            {m.foreign_match_conflicts.map((fixture) =>
+              `${fixture.competition}: ${fixture.home} – ${fixture.away} (${fixture.time}${fixture.confirmed ? '' : ', godzina szacunkowa'})`
+            ).join('; ')}
+          </Detail>
+        )}
         {hit && <span className="chip" style={{ alignSelf: 'flex-start', color: '#3A0A12', background: 'var(--gold-light)' }}>Hit kolejki</span>}
       </div>
     </aside>
@@ -301,6 +308,15 @@ function ExportMenu({ result, name }) {
   const item = (label, fn) => (
     <button type="button" onClick={() => { setOpen(false); fn(); }} style={{ textAlign: 'left', padding: '10px 12px', border: 0, background: '#fff', borderRadius: 8, fontSize: 14 }}>{label}</button>
   );
+  const transportItem = Array.isArray(result.reports?.transport_requests)
+    ? item('Prośby transportowe (CSV)', () => exportTransportRequestsCsv(result, name))
+    : (
+      <span key="transport-requests" title="Wygeneruj plan ponownie">
+        <button type="button" disabled style={{ width: '100%', textAlign: 'left', padding: '10px 12px', border: 0, background: '#fff', borderRadius: 8, fontSize: 14 }}>
+          Prośby transportowe (CSV)
+        </button>
+      </span>
+    );
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       <button type="button" className="btn btn-sm btn-outline" aria-expanded={open} onClick={() => setOpen(!open)}>Eksportuj ▾</button>
@@ -308,6 +324,7 @@ function ExportMenu({ result, name }) {
         <div style={{ position: 'absolute', right: 0, top: 46, zIndex: 20, width: 220, background: '#fff', border: '1px solid var(--line)', borderRadius: 12, boxShadow: '0 12px 30px rgba(0,0,0,0.12)', padding: 6, display: 'flex', flexDirection: 'column' }}>
           {item('JSON (format solvera)', () => exportJson(stripPayload(result), name))}
           {item('CSV', () => exportCsv(result, name))}
+          {transportItem}
           {item('iCal – kalendarz', () => exportIcal(result, name))}
           {item('PDF do druku', exportPdf)}
         </div>

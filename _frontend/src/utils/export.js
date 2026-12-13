@@ -14,6 +14,26 @@ export function exportCsv(result, name) {
   downloadText(`${safe(name)}.csv`, '﻿' + [head, ...rows].map((r) => r.map(esc).join(';')).join('\n'), 'text/csv');
 }
 
+const TRANSPORT_COLUMNS = [
+  'adresat', 'rodzaj', 'data', 'mecz', 'stadion', 'godzina_meczu', 'skad',
+  'dokad', 'przyjazd_najpozniej', 'powrot_najwczesniej', 'kursy_od', 'kursy_do',
+  'szacowana_liczba_kibicow_gosci', 'uwagi',
+];
+
+export function transportRequestsCsv(rows) {
+  if (!Array.isArray(rows)) throw new Error('Brak raportu transportowego; wygeneruj plan ponownie.');
+  const esc = (value) => {
+    const text = value == null ? '' : String(value);
+    return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  return `\uFEFF${[TRANSPORT_COLUMNS, ...rows.map((row) => TRANSPORT_COLUMNS.map((column) => row[column] ?? ''))]
+    .map((row) => row.map(esc).join(';')).join('\r\n')}`;
+}
+
+export function exportTransportRequestsCsv(result, name) {
+  downloadText(`${safe(name)}_prosby_transportowe.csv`, transportRequestsCsv(result?.reports?.transport_requests), 'text/csv;charset=utf-8');
+}
+
 export function exportIcal(result, name, team) {
   const pad = (n) => String(n).padStart(2, '0');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PZPN//Planer terminarzy//PL', 'CALSCALE:GREGORIAN'];

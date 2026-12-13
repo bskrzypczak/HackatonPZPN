@@ -1,6 +1,8 @@
 import json
 import time
 
+from ortools.sat.python import cp_model
+
 from scheduler import clock
 from scheduler.cli import run
 from scheduler.instance import parse
@@ -110,3 +112,50 @@ def test_pro_objective_preserves_break_bound():
 
     assert model.obj_kind == "pro"
     assert model.pro_prepared["config"]["break_slack"] == 1
+
+
+def test_calm_rounds_exclude_showcase_and_allow_disabling():
+    names = ["A", "B", "C", "D"]
+    teams = [_team(name, rating=90 if name in {"A", "B"} else 10) for name in names]
+    data = {
+        "teams": teams,
+        "attractiveness": {
+            "weights": {
+                "power_rating": 100,
+                "attendance": 0,
+                "tv_viewers": 0,
+                "stadium_fill": 0,
+                "attendance_trend": 0,
+            },
+            "hit_threshold": 70,
+            "calm_rounds": 2,
+            "calm_max_hits": 0,
+        },
+    }
+
+    inst = parse({"teams": names, "legs": 2, "pro_showcase_rounds": [1]})
+    model = Model(inst, objective="pro", pro_data=data)
+    model.m.Add(model.meet_lit(0, 1, 0) == 1)
+    solver = cp_model.CpSolver()
+    assert solver.Solve(model.m) in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+    matches = model.matches_from(key for key, var in model.x.items() if solver.Value(var))
+    hit_rounds = {
+        match["round"]
+        for match in matches
+        if match["attractiveness"] > model.pro_prepared["config"]["hit_threshold"]
+    }
+    assert 1 in hit_rounds
+    assert 2 not in hit_rounds
+
+    data["attractiveness"]["calm_rounds"] = 0
+    no_calm_model = Model(parse({"teams": names, "legs": 2}), objective="pro", pro_data=data)
+    no_calm_model.m.Add(no_calm_model.meet_lit(0, 1, 1) == 1)
+    no_calm_solver = cp_model.CpSolver()
+    assert no_calm_solver.Solve(no_calm_model.m) in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+    assert no_calm_model.pro_prepared["config"]["calm_rounds"] == 0
+
+
+def test_calm_round_default_preserves_legacy_small_leagues():
+    prepared = prepare_pro_objectives({"teams": [_team(name) for name in "ABCD"]})
+
+    assert prepared["config"]["calm_rounds"] == 0

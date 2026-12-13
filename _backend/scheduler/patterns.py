@@ -54,13 +54,17 @@ def applicable_mirrored(inst: Inst) -> bool:
     return inst.n >= 10 and not inst.odd and inst.legs == 2 and not inst.previous and not inst.mode
 
 
-def _fit(inst: Inst, sets: list, deadline: float, per_set: float, log=None):
+def _fit(inst: Inst, sets: list, deadline: float, per_set: float, log=None, pro_data=None):
     n, L = inst.n, inst.L
     for k, pats in enumerate(sets):
         left = deadline - time.time()
         if left < 0.5:
             break
-        mod = Model(inst, use_assumptions=False, soft=False)
+        mod = Model(inst, use_assumptions=False, soft=False, pro_data=pro_data)
+        if pro_data is not None:
+            from .pro_objectives import add_calm_round_constraints
+
+            add_calm_round_constraints(mod, mod.pro_prepared)
         m = mod.m
         y = {(t, p): m.NewBoolVar(f"y{t}_{p}") for t in range(n) for p in range(n)}
         for t in range(n):
@@ -94,11 +98,11 @@ def fit_patterns(inst: Inst, deadline: float, per_set: float = 6.0, log=None):
     return _fit(inst, pattern_sets(inst.n, inst.max_streak), deadline, per_set, log)
 
 
-def fit_mirrored_patterns(inst: Inst, deadline: float, per_set: float = 4.0, log=None):
+def fit_mirrored_patterns(inst: Inst, deadline: float, per_set: float = 4.0, log=None, pro_data=None):
     """Two mirrored legs: a leg-1 set of (i, j, r) whose full season has 3n - 6 breaks, or None."""
     if not applicable_mirrored(inst):
         return None
-    return _fit(inst, pattern_sets(inst.n, inst.max_streak, legs=2), deadline, per_set, log)
+    return _fit(inst, pattern_sets(inst.n, inst.max_streak, legs=2), deadline, per_set, log, pro_data)
 
 
 def twin_model(inst: Inst, max_breaks_per_team: int = 2) -> Model:
