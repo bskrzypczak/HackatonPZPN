@@ -11,6 +11,7 @@ export function teamNames(planner, competitions) {
   return c?.default_teams || [];
 }
 
+/** Translate planner state to the jobs API contract, keeping PRO-only files out of BASIC requests. */
 export function buildPayload(planner, competitions, options = {}) {
   const comp = COMPETITIONS.find((c) => c.id === planner.competition);
   const pro = planner.mode === 'pro';

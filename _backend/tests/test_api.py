@@ -194,6 +194,20 @@ def test_in_season_payload_maps_to_solver_k23_fields():
     assert prepared["raw"]["previous_schedule"] == previous
 
 
+def test_in_season_payload_rejects_non_list_previous_schedule():
+    prepared, errors = app._prepare_api_job({
+        "mode": "pro",
+        "input": {"teams": ["A", "B", "C", "D"], "legs": 2},
+        "options": {"from_round": 3, "previous_schedule": None},
+    })
+
+    assert prepared is None
+    assert errors == [{
+        "path": "options.previous_schedule",
+        "message": "Poprzedni terminarz musi być listą meczów.",
+    }]
+
+
 def test_delete_cancels_a_running_job(monkeypatch):
     processes = []
 
