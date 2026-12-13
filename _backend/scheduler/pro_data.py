@@ -177,13 +177,24 @@ def _team_data(data: dict, errors: list[str]) -> None:
                 errors.append(f"{path}.weights musi zawierać co najmniej jedną dodatnią wagę.")
         for field in ("derby_bonus", "stakes_bonus", "hit_threshold"):
             _number(config.get(field), f"{path}.{field}", errors, minimum=0, maximum=100)
-        for field in ("hit_balance_weight", "wish_weight", "showcase_weight"):
+        for field in ("hit_balance_weight", "wish_weight", "showcase_weight", "calm_max_hits"):
             _number(config.get(field), f"{path}.{field}", errors, minimum=0, integer=True)
+        _number(config.get("calm_rounds"), f"{path}.calm_rounds", errors, minimum=0, maximum=5, integer=True)
         _number(config.get("stakes_rounds"), f"{path}.stakes_rounds", errors, minimum=3, maximum=5, integer=True)
         _number(config.get("break_slack"), f"{path}.break_slack", errors, minimum=0, maximum=2, integer=True)
 
 
 def _referee_data(data: dict, errors: list[str]) -> None:
+    _number(data.get("referee_rest_window"), "referee_rest_window", errors, minimum=1, integer=True)
+    _number(data.get("referee_max_in_window"), "referee_max_in_window", errors, minimum=1, integer=True)
+    rest_window = data.get("referee_rest_window", 4)
+    max_in_window = data.get("referee_max_in_window", 3)
+    if (
+        isinstance(rest_window, int) and not isinstance(rest_window, bool)
+        and isinstance(max_in_window, int) and not isinstance(max_in_window, bool)
+        and max_in_window > rest_window
+    ):
+        errors.append("referee_max_in_window nie może być większe niż referee_rest_window.")
     referees = _array(data.get("referees"), "referees", errors, required=True)
     ids: set[str] = set()
     for index, value in enumerate(referees):
@@ -199,6 +210,7 @@ def _referee_data(data: dict, errors: list[str]) -> None:
         _number(referee.get("lat"), f"{path}.lat", errors, required=True, minimum=-90, maximum=90)
         _number(referee.get("lon"), f"{path}.lon", errors, required=True, minimum=-180, maximum=180)
         _number(referee.get("rating"), f"{path}.rating", errors, required=True, minimum=0, maximum=100)
+        _number(referee.get("max_matches"), f"{path}.max_matches", errors, minimum=1, integer=True)
         for day_index, unavailable in enumerate(_array(referee.get("unavailable"), f"{path}.unavailable", errors, required=True)):
             _date(unavailable, f"{path}.unavailable[{day_index}]", errors)
 
@@ -243,6 +255,23 @@ def _calendar_data(data: dict, errors: list[str]) -> None:
         for field in ("city", "team", "wish", "effect"):
             if field in item:
                 _text(item[field], f"{path}.{field}", errors)
+        if isinstance(item.get("wish"), str) and item["wish"] not in {"home", "showcase", "no_home"}:
+            errors.append(f"{path}.wish musi być jednym z: home, showcase, no_home.")
+        if item.get("wish") == "no_home" and not item.get("city"):
+            errors.append(f"{path}.city jest wymagane dla wish no_home.")
+
+    for index, value in enumerate(_array(data.get("foreign_matches"), "foreign_matches", errors)):
+        path = f"foreign_matches[{index}]"
+        fixture = _object(value, path, errors)
+        for field in ("competition", "home", "away"):
+            _text(fixture.get(field), f"{path}.{field}", errors)
+        _date(fixture.get("date"), f"{path}.date", errors)
+        _text(fixture.get("time"), f"{path}.time", errors)
+        if isinstance(fixture.get("time"), str) and not _TIME.fullmatch(fixture["time"]):
+            errors.append(f"{path}.time musi być godziną w formacie GG:MM.")
+        _boolean(fixture.get("confirmed"), f"{path}.confirmed", errors, required=True)
+        if fixture.get("home") == fixture.get("away") and fixture.get("home"):
+            errors.append(f"{path}.home i {path}.away muszą wskazywać różne drużyny.")
 
 
 def _timeslot_data(data: dict, errors: list[str]) -> None:

@@ -1,6 +1,7 @@
 // Generator terminarza używany TYLKO przez mock backendu, żeby ekrany miały realistyczne dane.
 // Prawdziwy terminarz liczy backend (solver CP-SAT). Tu: metoda kołowa + proste przypisanie dat, godzin i sędziów.
 import { addDays, buildEventIndex, eachDay, parseIso } from '../utils/calendar.js';
+import { buildTransportRequests } from '../utils/report.js';
 
 const DAY_OFFSET_FROM_FRIDAY = { fri: 0, sat: 1, sun: 2, mon: 3, tue: 4, wed: 5, thu: 6 };
 
@@ -63,6 +64,27 @@ function attractivenessFn(teamsInfo) {
   };
 }
 
+function conflictsWithNoHomeEvent(calendar, city, day) {
+  const normalize = (value) => String(value || '').trim().toLocaleLowerCase('pl-PL');
+  return (calendar?.local_events || []).some((event) =>
+    event.wish === 'no_home'
+    && event.date === day
+    && normalize(event.city) === normalize(city)
+  );
+}
+
+function overlappingForeignMatches(calendar, day, time) {
+  const minutes = (value) => {
+    const [hours, mins] = value.split(':').map(Number);
+    return hours * 60 + mins;
+  };
+  return (calendar?.foreign_matches || []).filter((fixture) =>
+    fixture.date === day
+    && typeof fixture.time === 'string'
+    && Math.abs(minutes(time) - minutes(fixture.time)) < 120
+  );
+}
+
 function countBreaks(matches) {
   const seq = {};
   [...matches].sort((x, y) => x.round - y.round).forEach((m) => {
@@ -94,6 +116,7 @@ export function generateMockSchedule(payload) {
   }
 
   const score = attractivenessFn(payload?.teams);
+  const hitThreshold = payload?.teams?.attractiveness?.hit_threshold ?? 70;
   const slots = [...(payload?.timeslots?.slots || [])].sort((x, y) => (x.reserve ? 1 : 0) - (y.reserve ? 1 : 0) || (y.value || 1) - (x.value || 1));
   const refs = payload?.referees?.referees || [];
   const cityOf = {};
@@ -105,13 +128,57 @@ export function generateMockSchedule(payload) {
     const round = ri + 1;
     const ranked = pairs.map(([h, a]) => ({ h, a, att: score(h, a) })).sort((x, y) => y.att - x.att);
     const usedRefs = new Set();
-    const ordered = slots.length ? ranked.map((m, i) => ({ ...m, slot: slots[Math.min(i, slots.length - 1)] })) : ranked;
+    const usedSlots = new Set();
+    const ordered = slots.length ? ranked.map((m, i) => {
+      const preferred = Math.min(i, slots.length - 1);
+      if (!fridays) return { ...m, slot: slots[preferred] };
+      const slotDate = (slot) => addDays(fridays[ri], DAY_OFFSET_FROM_FRIDAY[slot.day] ?? 1);
+      const available = slots.map((_, index) => index).filter((index) => !usedSlots.has(index));
+      const homeSafe = available.filter((index) =>
+        !conflictsWithNoHomeEvent(cal, cityOf[m.h], slotDate(slots[index]))
+      );
+      const candidates = homeSafe.length ? homeSafe : available;
+      const selected = m.att < hitThreshold ? candidates[0] : candidates.reduce((best, index) => {
+        const clashes = overlappingForeignMatches(cal, slotDate(slots[index]), slots[index].time).length;
+        const bestClashes = best == null
+          ? Infinity
+          : overlappingForeignMatches(cal, slotDate(slots[best]), slots[best].time).length;
+        return clashes < bestClashes ? index : best;
+      }, null);
+      const fallback = selected ?? available[0] ?? preferred;
+      const selectedDate = slotDate(slots[fallback]);
+      if (conflictsWithNoHomeEvent(cal, cityOf[m.h], selectedDate)) {
+        warnings.push(`Mecz ${m.h}–${m.a} w dniu wydarzenia w mieście ${cityOf[m.h]}.`);
+      }
+      const foreignClashes = m.att >= hitThreshold
+        ? overlappingForeignMatches(cal, selectedDate, slots[fallback].time)
+        : [];
+      foreignClashes.forEach((fixture) => {
+        const estimateNote = fixture.confirmed ? '' : ' (godzina szacunkowa)';
+        warnings.push(
+          `Hit ${m.h}–${m.a} o ${slots[fallback].time} nakłada się na ${fixture.competition}: `
+          + `${fixture.home}–${fixture.away} (${fixture.date} ${fixture.time}${estimateNote}).`
+        );
+      });
+      usedSlots.add(fallback);
+      return { ...m, slot: slots[fallback], foreignClashes };
+    }) : ranked;
     ordered.forEach((m) => {
       const out = { round, home: m.h, away: m.a, ...(payload?.teams ? { attractiveness: m.att } : {}) };
       if (fridays && m.slot) {
         out.date = addDays(fridays[ri], DAY_OFFSET_FROM_FRIDAY[m.slot.day] ?? 1);
         out.time = m.slot.time;
         out.slot_value = m.slot.reserve ? 0 : m.slot.value;
+        if (m.foreignClashes?.length) {
+          out.foreign_match_conflicts = m.foreignClashes.map((fixture) => ({
+            competition: fixture.competition,
+            home: fixture.home,
+            away: fixture.away,
+            date: fixture.date,
+            time: fixture.time,
+            confirmed: fixture.confirmed,
+          }));
+        }
       } else if (fridays) {
         out.date = addDays(fridays[ri], 1);
       }
@@ -125,7 +192,7 @@ export function generateMockSchedule(payload) {
   });
   matches.sort((x, y) => x.round - y.round || String(x.date).localeCompare(String(y.date)) || String(x.time).localeCompare(String(y.time)));
 
-  return {
+  const result = {
     status: 'FEASIBLE',
     mode: payload?.mode || 'basic',
     matches,
@@ -133,6 +200,13 @@ export function generateMockSchedule(payload) {
     summary: { teams: teams.length, rounds: rounds.length, matches: matches.length, breaks: countBreaks(matches) },
     warnings
   };
+  if (payload?.mode === 'pro') {
+    result.reports = {
+      hit_threshold: hitThreshold,
+      transport_requests: buildTransportRequests({ ...result, payload }),
+    };
+  }
+  return result;
 }
 
 /** „Generuj od kolejki X”: kolejki przed X zostają bez zmian, dalsze dostają nową kolejność (tylko w mocku). */
@@ -153,5 +227,12 @@ export function regenerateFrom(payload, previous, fromRound) {
   });
   const matches = [...keep, ...remapped].sort((x, y) => x.round - y.round || String(x.date).localeCompare(String(y.date)) || String(x.time).localeCompare(String(y.time)));
   const changed = remapped.length;
-  return { ...fresh, matches, summary: { ...fresh.summary, breaks: countBreaks(matches), changed_matches: changed } };
+  const result = { ...fresh, matches, summary: { ...fresh.summary, breaks: countBreaks(matches), changed_matches: changed } };
+  if (payload?.mode === 'pro') {
+    result.reports = {
+      hit_threshold: payload?.teams?.attractiveness?.hit_threshold ?? 70,
+      transport_requests: buildTransportRequests({ ...result, payload, reports: undefined }),
+    };
+  }
+  return result;
 }

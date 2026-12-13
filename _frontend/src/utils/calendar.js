@@ -20,6 +20,7 @@ export const EVENT_TYPES = [
   { key: 'cup', name: 'Puchary europejskie', color: '#8A6500', tint: '#FBF1D3' },
   { key: 'hol', name: 'Święta', color: '#B0122B', tint: '#FBE4E8' },
   { key: 'loc', name: 'Wydarzenia lokalne', color: '#1E6B45', tint: '#E6F4EC' },
+  { key: 'foreign', name: 'Mecze zagraniczne', color: '#5B4B8A', tint: '#EEEAF7' },
   { key: 'custom', name: 'Zablokowane ręcznie', color: '#3A3536', tint: '#ECE7E5' }
 ];
 
@@ -36,7 +37,16 @@ export function buildEventIndex(cal) {
   (cal?.national_team_windows || []).forEach((w) => eachDay(w.from, w.to, (d) => put(d, 'fifa', w.name || 'Przerwa reprezentacyjna')));
   (cal?.european_dates || []).forEach((e) => (e.dates || []).forEach((d) => put(d, 'cup', `${CUP_NAMES[e.competition] || e.competition} ${e.stage}`)));
   (cal?.public_holidays || []).forEach((h) => put(h.date, 'hol', h.name + (h.avoid ? ' (lepiej nie grać)' : '')));
-  (cal?.local_events || []).forEach((l) => put(l.date, 'loc', l.name + (l.team ? ` – ${l.team}` : '')));
+  (cal?.local_events || []).forEach((l) => put(
+    l.date,
+    'loc',
+    [l.name, l.city, l.team].filter(Boolean).join(' – ')
+  ));
+  (cal?.foreign_matches || []).forEach((fixture) => put(
+    fixture.date,
+    'foreign',
+    `${fixture.competition}: ${fixture.home} – ${fixture.away}, ${fixture.time}${fixture.confirmed ? '' : ' (godzina szacunkowa)'}`
+  ));
   return idx;
 }
 

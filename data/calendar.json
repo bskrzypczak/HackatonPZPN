@@ -458,6 +458,144 @@
       "wish": "showcase",
       "name": "100 lat ligowej piłki w Polsce (rocznica pierwszej kolejki)",
       "effect": "kolejka jubileuszowa: jak najwięcej hitów w tym terminie"
+    },
+    {
+      "date": "2026-08-15",
+      "city": "Warszawa",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2026-09-05",
+      "city": "Kraków",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2026-10-24",
+      "city": "Poznań",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2026-11-07",
+      "city": "Wrocław",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2027-02-13",
+      "city": "Łódź",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2027-03-06",
+      "city": "Lublin",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2027-04-10",
+      "city": "Białystok",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    },
+    {
+      "date": "2027-05-01",
+      "city": "Katowice",
+      "type": "concert",
+      "wish": "no_home",
+      "name": "Koncert stadionowy (przykład)"
+    }
+  ],
+  "foreign_matches": [
+    {
+      "competition": "Premier League",
+      "home": "Manchester United",
+      "away": "Manchester City",
+      "date": "2026-09-13",
+      "time": "17:30",
+      "confirmed": true
+    },
+    {
+      "competition": "Premier League",
+      "home": "Liverpool",
+      "away": "Manchester City",
+      "date": "2026-10-11",
+      "time": "17:30",
+      "confirmed": true
+    },
+    {
+      "competition": "La Liga",
+      "home": "Barcelona",
+      "away": "Real Madrid",
+      "date": "2026-10-25",
+      "time": "21:00",
+      "confirmed": true
+    },
+    {
+      "competition": "Serie A",
+      "home": "Milan",
+      "away": "Inter",
+      "date": "2026-10-31",
+      "time": "20:45",
+      "confirmed": true
+    },
+    {
+      "competition": "Premier League",
+      "home": "Arsenal",
+      "away": "Manchester City",
+      "date": "2026-11-29",
+      "time": "17:30",
+      "confirmed": true
+    },
+    {
+      "competition": "Premier League",
+      "home": "Manchester City",
+      "away": "Arsenal",
+      "date": "2027-01-30",
+      "time": "16:00",
+      "confirmed": true
+    },
+    {
+      "competition": "Serie A",
+      "home": "Inter",
+      "away": "Milan",
+      "date": "2027-02-14",
+      "time": "21:00",
+      "confirmed": true
+    },
+    {
+      "competition": "Premier League",
+      "home": "Manchester City",
+      "away": "Manchester United",
+      "date": "2027-03-20",
+      "time": "16:00",
+      "confirmed": true
+    },
+    {
+      "competition": "Premier League",
+      "home": "Manchester City",
+      "away": "Liverpool",
+      "date": "2027-05-08",
+      "time": "16:00",
+      "confirmed": true
+    },
+    {
+      "competition": "La Liga",
+      "home": "Real Madrid",
+      "away": "Barcelona",
+      "date": "2027-05-09",
+      "time": "21:00",
+      "confirmed": false
     }
   ]
 }

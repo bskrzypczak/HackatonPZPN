@@ -49,6 +49,13 @@ src/
 3. `useGenerator` odpytuje `api.getJob` co sekundę i pokazuje etap, postęp i ciekawostki.
 4. Wynik trafia do `AppState.result` i na ekran `#/result`. Zapisany plan otwiera się pod `#/plan-view/<id>`.
 
+## Raport transportowy
+
+Raport PRO zawiera osobne prośby o pociąg PKP Intercity i autobus komunikacji miejskiej dla każdego hitu.
+Pociąg pomijamy w obrębie tego samego miasta i na trasach krótszych niż 50 km; autobus pozostaje.
+CSV jest rozdzielany średnikami i zapisany jako UTF-8 z BOM. Zapisane starsze plany bez
+`reports.transport_requests` nie mają eksportu — przycisk jest wyłączony z podpowiedzią „Wygeneruj plan ponownie”.
+
 ## Skróty w edytorze tygodnia
 
 Klik w wolne miejsce dnia dodaje mecz (2 h), przeciąganie przesuwa go co 15 minut (także między dniami),

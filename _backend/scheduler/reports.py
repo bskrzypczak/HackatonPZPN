@@ -24,7 +24,7 @@ def _team_data(teams_data: dict | None) -> dict[str, dict]:
     }
 
 
-def _distance_km(first: dict, second: dict) -> int | None:
+def _distance_one_way_km(first: dict, second: dict) -> float | None:
     if not all(
         isinstance(point.get(field), (int, float))
         for point in (first, second)
@@ -38,8 +38,165 @@ def _distance_km(first: dict, second: dict) -> int | None:
         math.sin(delta_lat / 2) ** 2
         + math.cos(lat1) * math.cos(lat2) * math.sin(delta_lon / 2) ** 2
     )
-    one_way = 2 * _EARTH_RADIUS_KM * math.asin(math.sqrt(min(1.0, value)))
-    return round(2 * one_way)
+    return 2 * _EARTH_RADIUS_KM * math.asin(math.sqrt(min(1.0, value)))
+
+
+def _distance_km(first: dict, second: dict) -> int | None:
+    one_way = _distance_one_way_km(first, second)
+    return round(2 * one_way) if one_way is not None else None
+
+
+def _clock_time(value: str | None, offset_minutes: int) -> str | None:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{2}:\d{2}", value):
+        return None
+    hours, minutes = map(int, value.split(":"))
+    total = hours * 60 + minutes + offset_minutes
+    day_offset, total = divmod(total, 24 * 60)
+    label = f"{total // 60:02d}:{total % 60:02d}"
+    if day_offset > 0:
+        return f"{label} (+{day_offset} dzień)"
+    if day_offset < 0:
+        return f"{label} ({day_offset} dzień)"
+    return label
+
+
+def _average_attendance(team: dict) -> float | None:
+    current = team.get("attendance_2026_27_so_far")
+    if isinstance(current, (int, float)) and not isinstance(current, bool) and math.isfinite(current):
+        return float(current)
+    history = [
+        value for value in (team.get("attendance") or {}).values()
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    ]
+    return sum(history) / len(history) if history else None
+
+
+def _estimated_away_supporters(home: dict, away: dict) -> int | None:
+    capacity = home.get("capacity")
+    attendance = _average_attendance(away)
+    if (
+        not isinstance(capacity, (int, float))
+        or isinstance(capacity, bool)
+        or not math.isfinite(capacity)
+        or attendance is None
+    ):
+        return None
+    estimate = min(0.05 * capacity, 0.10 * attendance)
+    return int(math.floor(estimate / 50 + 0.5) * 50)
+
+
+def _transport_row(
+    *,
+    recipient: str,
+    kind: str,
+    match: dict,
+    home: dict,
+    away: dict,
+    origin: str,
+    destination: str,
+    arrival_offset: int | None,
+    return_offset: int | None,
+    outbound_window: tuple[int, int] | None = None,
+    return_window: tuple[int, int] | None = None,
+    notes: list[str] | None = None,
+) -> dict:
+    kickoff = match.get("time")
+    row_notes = list(notes or [])
+    if not match.get("date"):
+        row_notes.append("Brak daty meczu.")
+    if _clock_time(kickoff, 0) is None:
+        row_notes.append("Brak poprawnej godziny meczu; nie wyliczono okien transportu.")
+    if not home.get("stadium"):
+        row_notes.append("Brak stadionu gospodarza w danych drużyn.")
+    fan_estimate = _estimated_away_supporters(home, away)
+    if fan_estimate is None:
+        row_notes.append("Brak pojemności stadionu gospodarza lub danych frekwencji gości do oszacowania liczby kibiców.")
+
+    def shifted(offset: int | None) -> str | None:
+        return _clock_time(kickoff, offset) if offset is not None else None
+
+    def window(offsets: tuple[int, int] | None) -> str | None:
+        if offsets is None:
+            return None
+        start, end = (shifted(offset) for offset in offsets)
+        return f"{start}–{end}" if start is not None and end is not None else None
+
+    if kind == "pociąg":
+        row_notes.append("Godziny konkretnych kursów do potwierdzenia w rozkładzie PKP Intercity.")
+    return {
+        "adresat": recipient,
+        "rodzaj": kind,
+        "data": match.get("date"),
+        "mecz": f"{match.get('home', '')} – {match.get('away', '')}",
+        "stadion": home.get("stadium"),
+        "godzina_meczu": kickoff,
+        "skad": origin,
+        "dokad": destination,
+        "przyjazd_najpozniej": shifted(arrival_offset),
+        "powrot_najwczesniej": shifted(return_offset),
+        "kursy_od": window(outbound_window),
+        "kursy_do": window(return_window),
+        "szacowana_liczba_kibicow_gosci": fan_estimate,
+        "uwagi": "; ".join(dict.fromkeys(row_notes)),
+    }
+
+
+def _transport_requests(matches: list[dict], teams: dict[str, dict], threshold: float) -> list[dict]:
+    requests = []
+    for match in matches:
+        score = match.get("attractiveness")
+        if not isinstance(score, (int, float)) or not math.isfinite(score) or score < threshold:
+            continue
+        home, away = teams.get(match.get("home"), {}), teams.get(match.get("away"), {})
+        home_city, away_city = home.get("city"), away.get("city")
+        notes = []
+        if not home_city:
+            notes.append("Brak miasta gospodarza w danych drużyn.")
+        if not away_city:
+            notes.append("Brak miasta gości w danych drużyn.")
+
+        one_way_distance = _distance_one_way_km(away, home)
+        same_city = (
+            isinstance(home_city, str)
+            and isinstance(away_city, str)
+            and home_city.strip().casefold() == away_city.strip().casefold()
+        )
+        if same_city or (one_way_distance is not None and one_way_distance < 50):
+            pass
+        else:
+            train_notes = list(notes)
+            if one_way_distance is None:
+                train_notes.append("Nie sprawdzono progu 50 km: brak współrzędnych stadionów.")
+            requests.append(_transport_row(
+                recipient="PKP Intercity",
+                kind="pociąg",
+                match=match,
+                home=home,
+                away=away,
+                origin=away_city or "",
+                destination=home_city or "",
+                arrival_offset=-150,
+                return_offset=150,
+                notes=train_notes,
+            ))
+
+        host_city = home_city or ""
+        bus_origin = f"Dworzec kolejowy {host_city}".strip()
+        requests.append(_transport_row(
+            recipient=f"Komunikacja miejska {host_city}".strip(),
+            kind="autobus",
+            match=match,
+            home=home,
+            away=away,
+            origin=bus_origin,
+            destination=home.get("stadium") or "",
+            arrival_offset=-30,
+            return_offset=110,
+            outbound_window=(-120, -30),
+            return_window=(110, 170),
+            notes=notes,
+        ))
+    return requests
 
 
 def _slot_value(match: dict, timeslots_data: dict | None) -> int | None:
@@ -67,8 +224,19 @@ def build_reports(
     rounds = sorted(
         {match["round"] for match in matches if isinstance(match.get("round"), int)}
     )
+    threshold = float(
+        (teams_data or {}).get("attractiveness", {}).get(
+            "hit_threshold", DEFAULT_ATTRACTIVENESS["hit_threshold"]
+        )
+    )
+    transport_requests = _transport_requests(matches, teams, threshold)
     if not rounds:
-        return {"teams": [], "hits_by_round": [], "hit_threshold": DEFAULT_ATTRACTIVENESS["hit_threshold"]}
+        return {
+            "teams": [],
+            "hits_by_round": [],
+            "hit_threshold": threshold,
+            "transport_requests": transport_requests,
+        }
 
     last_round = max(rounds)
     teams_in_schedule = list(schedule.get("teams") or teams.keys())
@@ -99,11 +267,6 @@ def build_reports(
                 travel[away] += distance
             travel_matches[away] += 1
 
-    threshold = float(
-        (teams_data or {}).get("attractiveness", {}).get(
-            "hit_threshold", DEFAULT_ATTRACTIVENESS["hit_threshold"]
-        )
-    )
     hits = defaultdict(int)
     for match in matches:
         score = match.get("attractiveness")
@@ -135,6 +298,7 @@ def build_reports(
         "teams": team_reports,
         "hits_by_round": hits_by_round,
         "hit_threshold": threshold,
+        "transport_requests": transport_requests,
     }
 
 

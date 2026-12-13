@@ -152,3 +152,121 @@ def test_slot_shortage_has_a_readable_error():
                 "tv_top_max_per_team": 1,
             },
         )
+
+
+def test_local_event_avoids_home_slot_in_same_city():
+    teams = _teams("AB", A={"city": "Poznań"})
+    calendar = _calendar("2026-07-31", "2026-08-01")
+    calendar["local_events"] = [{
+        "date": "2026-08-01", "city": " POZNAŃ ", "wish": "no_home", "name": "Koncert"
+    }]
+    result = assign_match_slots(
+        {
+            "status": "FEASIBLE",
+            "matches": [{"round": 1, "date": "2026-07-31", "home": "A", "away": "B"}],
+        },
+        teams,
+        calendar,
+        {
+            "slots": [
+                {"day": "fri", "time": "18:00", "value": 1},
+                {"day": "sat", "time": "17:30", "value": 3},
+            ],
+            "winter_months": [],
+            "tv_top_min_per_team": 0,
+            "tv_top_max_per_team": 2,
+        },
+    )
+
+    assert result["matches"][0]["date"] == "2026-07-31"
+
+
+def test_local_event_fallback_warns_when_no_alternative_slot_exists():
+    calendar = _calendar("2026-07-31", "2026-08-01")
+    calendar["local_events"] = [{
+        "date": "2026-08-01", "city": "A", "wish": "no_home", "name": "Koncert"
+    }]
+    result = assign_match_slots(
+        {
+            "status": "FEASIBLE",
+            "matches": [{"round": 1, "date": "2026-07-31", "home": "A", "away": "B"}],
+        },
+        _teams("AB"),
+        calendar,
+        {
+            "slots": [{"day": "sat", "time": "17:30", "value": 3}],
+            "winter_months": [],
+            "tv_top_min_per_team": 0,
+            "tv_top_max_per_team": 2,
+        },
+    )
+
+    assert result["matches"][0]["date"] == "2026-08-01"
+    assert any("Mecz A–B" in warning and "mieście A" in warning for warning in result["warnings"])
+
+
+def _hit_teams():
+    teams = _teams("AB", A={"power_rating": 100}, B={"power_rating": 100})
+    teams["derbies"] = [["A", "B"]]
+    return teams
+
+
+def test_hit_prefers_a_slot_outside_a_foreign_fixture():
+    calendar = _calendar("2026-07-31", "2026-08-02")
+    calendar["foreign_matches"] = [{
+        "competition": "La Liga",
+        "home": "Barcelona",
+        "away": "Real Madrid",
+        "date": "2026-08-01",
+        "time": "17:00",
+        "confirmed": True,
+    }]
+    result = assign_match_slots(
+        {
+            "status": "FEASIBLE",
+            "matches": [{"round": 1, "date": "2026-07-31", "home": "A", "away": "B"}],
+        },
+        _hit_teams(),
+        calendar,
+        {
+            "slots": [
+                {"day": "sat", "time": "17:30", "value": 3},
+                {"day": "sun", "time": "14:45", "value": 1},
+            ],
+            "winter_months": [],
+            "tv_top_min_per_team": 0,
+            "tv_top_max_per_team": 2,
+        },
+    )
+
+    assert result["matches"][0]["date"] == "2026-08-02"
+    assert "foreign_match_conflicts" not in result["matches"][0]
+
+
+def test_unavoidable_foreign_fixture_collision_is_reported():
+    calendar = _calendar("2026-07-31", "2026-08-01")
+    calendar["foreign_matches"] = [{
+        "competition": "Serie A",
+        "home": "Inter",
+        "away": "Milan",
+        "date": "2026-08-01",
+        "time": "17:00",
+        "confirmed": False,
+    }]
+    result = assign_match_slots(
+        {
+            "status": "FEASIBLE",
+            "matches": [{"round": 1, "date": "2026-07-31", "home": "A", "away": "B"}],
+        },
+        _hit_teams(),
+        calendar,
+        {
+            "slots": [{"day": "sat", "time": "17:30", "value": 3}],
+            "winter_months": [],
+            "tv_top_min_per_team": 0,
+            "tv_top_max_per_team": 2,
+        },
+    )
+
+    assert result["matches"][0]["foreign_match_conflicts"][0]["competition"] == "Serie A"
+    assert any("godzina szacunkowa" in warning for warning in result["warnings"])

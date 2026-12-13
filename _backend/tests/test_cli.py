@@ -1,5 +1,7 @@
 import json
+import time
 
+from scheduler import clock
 from scheduler.cli import main, run
 
 
@@ -172,6 +174,7 @@ def test_pro_cli_applies_calendar_dates_to_matches(tmp_path):
 
 def test_pro_run_reports_insufficient_slots(tmp_path):
     output = tmp_path / "shortage.json"
+    clock.T0 = time.time()
     run(
         {"teams": ["A", "B", "C", "D"]},
         str(output),
