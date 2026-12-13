@@ -163,6 +163,7 @@ def _validate_api_files(files) -> list[dict]:
 
 
 def _prepare_api_job(payload: dict) -> tuple[dict | None, list[dict]]:
+    """Validate a frontend job payload and translate it into solver input."""
     errors = []
     if not isinstance(payload, dict):
         return None, [{"file": "request", "message": "Żądanie musi być obiektem JSON."}]
@@ -246,7 +247,7 @@ def _prepare_api_job(payload: dict) -> tuple[dict | None, list[dict]]:
                 or not isinstance(match.get("round"), int)
                 or not isinstance(match.get("home"), str)
                 or not isinstance(match.get("away"), str)
-                for match in (previous if isinstance(previous, list) else [])
+                for match in previous
             ):
                 errors.append({"path": "options.previous_schedule", "message": "Poprzedni terminarz musi być listą meczów."})
             if isinstance(from_round, int) and not isinstance(from_round, bool) and isinstance(previous, list):
@@ -306,6 +307,7 @@ def _referee_distance_km(referee: dict, team: dict) -> int | None:
 
 
 def _serialize_api_result(result: dict, prepared: dict) -> dict:
+    """Enrich a successful solver result with API summaries and referee details."""
     if result.get("status") != "FEASIBLE":
         return result
 
