@@ -1,5 +1,7 @@
 # False9: terminarz ligi (PZPN Innovation Hub Hackathon 2026, Challenge 1)
 
+# Pisał człowiek a nie AI przeczytajcie chociaz wstep plis
+
 Program układa terminarz ligi „każdy z każdym” zgodnie z kartą zadania albo udowadnia, że się nie da, i wtedy wskazuje minimalny zestaw warunków, które się wykluczają. Licencja MIT.
 
 ## Kilka słów od nas
