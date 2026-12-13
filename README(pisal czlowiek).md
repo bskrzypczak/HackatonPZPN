@@ -88,3 +88,5 @@ Przebieg BASIC:
 ## Tryb PRO w kilku zdaniach
 
 PRO układa cały sezon Ekstraklasy (18 drużyn, dwie rundy) w około 45 s, w kolejnych etapach: przerwy (48, czyli minimum), kolejność meczów pod widza (hity równo przez sezon, mecze o stawkę na koniec), daty i godziny (puchary, oświetlenie, koncerty, jeden mecz dziennie w mieście, unikanie wielkich meczów zagranicznych), sędziowie (rotacja, najlepsi na najważniejsze mecze, najmniej kilometrów) i raporty (PDF, CSV, iCal, prośby transportowe do PKP i komunikacji miejskiej). Szczegóły są w `_backend/README.md` i `data/README.md`.
+
+Do testowania trybu PRO uzywalismy wymyslonych danych, znajduja sie one w folderze data. Mozna tez na stronie wgrywac swoje wlasne, ale nie jest to konieczne.
